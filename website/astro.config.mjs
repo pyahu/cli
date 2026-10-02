@@ -31,7 +31,8 @@ export default defineConfig({
           items: [
             { label: "Kafka Connect & Debezium", slug: "docs/kafka-connect-debezium" },
             { label: "Local certificates", slug: "docs/certificates" },
-            { label: "Backup & restore", slug: "docs/backup-restore" }
+            { label: "Backup & restore", slug: "docs/backup-restore" },
+            { label: "Pyahu Cloud access", slug: "docs/cloud-access" }
           ]
         }
       ]

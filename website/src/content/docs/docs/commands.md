@@ -550,3 +550,15 @@ pyahu certs trust
 pyahu services
 eval "$(pyahu env)"
 ```
+
+## Pyahu Cloud
+
+| Command | Behavior |
+| --- | --- |
+| `pyahu login` | Browser device authorization; saves the local session. |
+| `pyahu logout` | Deletes the saved session. |
+| `pyahu kube list` | Lists environments with enabled kubectl access. |
+| `pyahu kube config --env <name>` | Backs up kubeconfig, adds the Cloud context and selects it. |
+| `pyahu kube doctor` | Reports session and environment access configuration. |
+
+See [Pyahu Cloud access](/docs/cloud-access/) for the complete workflow.
