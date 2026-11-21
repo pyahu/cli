@@ -40,9 +40,9 @@ mise install
 
 mise's `github:` backend downloads and extracts the matching GitHub release.
 
-## Pyahu toolchain
+## Pyahu Toolchain
 
-The [Pyahu toolchain](https://github.com/pyahu/toolchain) already pins the CLI in its `cloud`
+The [Pyahu Toolchain](https://toolchain.pyahu.io) already pins the CLI in its `cloud`
 profile, alongside k3d, kubectl and the rest of the Kubernetes set. If you use the toolchain, you
 already have the CLI:
 

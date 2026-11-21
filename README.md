@@ -23,7 +23,7 @@
 
 ---
 
-Pyahu creates a local k3d cluster and runs the services your application needs.
+Pyahu CLI creates a local k3d cluster and runs the services your application needs.
 The setup lives in `pyahu.yaml`, so a team can keep the same ports, service
 versions and defaults next to its code.
 
@@ -97,7 +97,7 @@ if you are unsure.
 | PostgreSQL | Databases and optional read replicas | `localhost:5432` |
 | ZITADEL | Identity and OIDC | `https://zitadel.localhost` |
 | RabbitMQ | AMQP and management UI | `localhost:5672` · `https://rabbitmq.localhost` |
-| Redis | Valkey-compatible data and streams | `localhost:6379` |
+| Valkey (service key `redis`) | Redis-compatible data and streams | `localhost:6379` |
 | Kafka | Local event streaming with KRaft | `localhost:9092` |
 | Kafka Connect | Connectors, plugins and Debezium CDC | `http://localhost:8083` |
 | Kafka UI | Topics, consumers and connectors | `https://kafka-ui.localhost` |
@@ -211,7 +211,7 @@ Three things worth knowing:
 
 ## Scope
 
-Pyahu focuses on local infrastructure, plus the one remote thing above: pointing
+The CLI focuses on local infrastructure, plus the one remote thing above: pointing
 `kubectl` at a Pyahu Cloud environment you already have access to. It does not
 deploy applications, provision remote clusters or replace production
 infrastructure tooling.

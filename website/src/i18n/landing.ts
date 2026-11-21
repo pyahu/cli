@@ -6,7 +6,7 @@ export const content = {
   meta: {
     title: "Pyahu CLI | Local services on k3d",
     description:
-      "Run PostgreSQL, Redis, Kafka, RabbitMQ, ZITADEL and Kafka Connect in a local k3d cluster from one project file.",
+      "Run PostgreSQL, Valkey, Kafka, RabbitMQ, ZITADEL and Kafka Connect in a local k3d cluster from one project file.",
   },
   nav: {
     why: "Why Pyahu",
@@ -20,7 +20,7 @@ export const content = {
     title: "Run the services your app needs.",
     accent: "Keep the setup in one file.",
     copy:
-      "Choose the services in pyahu.yaml. Pyahu creates the local cluster, waits for it to become ready, and prints the endpoints your app can use.",
+      "Choose the services in pyahu.yaml. Pyahu CLI creates the local cluster, waits for it to become ready, and prints the endpoints your app can use.",
     primary: "Start with PostgreSQL",
     secondary: "See configuration",
   },
@@ -28,7 +28,7 @@ export const content = {
     title: "A working database in three commands",
     items: [
       { number: "01", title: "Create the project file", text: "The default preset contains PostgreSQL only.", command: "pyahu init" },
-      { number: "02", title: "Start the stack", text: "Pyahu creates k3d and waits for PostgreSQL.", command: "pyahu up" },
+      { number: "02", title: "Start the stack", text: "Pyahu CLI creates k3d and waits for PostgreSQL.", command: "pyahu up" },
       { number: "03", title: "Load the connection", text: "Use the generated values in your current shell.", command: 'eval "$(pyahu env)"' },
     ] as Step[],
     requirement: "Requires Docker or Podman and k3d 5.x.",
@@ -55,7 +55,7 @@ export const content = {
       { name: "PostgreSQL", role: "Databases and optional read replicas", endpoint: "localhost:5432" },
       { name: "ZITADEL", role: "Local identity and OIDC", endpoint: "https://zitadel.localhost" },
       { name: "RabbitMQ", role: "AMQP and management UI", endpoint: "localhost:5672" },
-      { name: "Redis", role: "Valkey-compatible data and streams", endpoint: "localhost:6379" },
+      { name: "Valkey", role: "Redis-compatible data and streams; service key redis", endpoint: "localhost:6379" },
       { name: "Kafka", role: "Single-broker KRaft for local events", endpoint: "localhost:9092" },
       { name: "Kafka Connect", role: "Connectors, plugins and Debezium CDC", endpoint: "localhost:8083" },
       { name: "Kafka UI", role: "Topics, consumers and connectors", endpoint: "https://kafka-ui.localhost" },

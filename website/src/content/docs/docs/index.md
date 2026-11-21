@@ -3,7 +3,7 @@ title: Getting started
 description: Create a local k3d stack and connect an application to its services.
 ---
 
-Pyahu runs local application services in a k3d cluster. You choose the services
+Pyahu CLI runs local application services in a k3d cluster. You choose the services
 in `pyahu.yaml`; the CLI creates the cluster, waits for the workloads and prints
 the endpoints your application can use.
 
@@ -16,7 +16,7 @@ container may be simpler.
 | Preset | Services | Recommended for |
 | --- | --- | --- |
 | `minimal` | PostgreSQL | A first run, small projects and constrained machines |
-| `platform` | PostgreSQL, ZITADEL, RabbitMQ, Redis, Kafka, Kafka Connect and Kafka UI | Applications that need the full dependency chain |
+| `platform` | PostgreSQL, ZITADEL, RabbitMQ, Valkey, Kafka, Kafka Connect and Kafka UI | Applications that need the full dependency chain |
 
 The full preset needs more room than the control CLI itself. Allocate at least
 4 CPU cores and 8 GiB of memory to the container runtime, with 15 GiB of free
@@ -120,7 +120,7 @@ not become ready.
 
 ## Local HTTPS
 
-When an enabled service has an HTTP UI, Pyahu creates a local certificate for
+When an enabled service has an HTTP UI, the CLI creates a local certificate for
 `localhost` and `*.localhost`. Trust its CA once on the host:
 
 ```bash
