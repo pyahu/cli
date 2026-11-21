@@ -8,7 +8,7 @@ By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md).
 ## Prerequisites
 
 - [mise](https://mise.jdx.dev) — provides the toolchain (Go, k3d, Node)
-- Docker or Podman — required at runtime for k3d smoke tests
+- Docker with a running daemon and Python 3, for `mise run smoke-k3d`
 
 ```bash
 mise trust
@@ -20,7 +20,7 @@ mise install
 ```bash
 mise run build   # build ./bin/pyahu
 mise run test    # go test ./...
-mise run lint    # go vet ./...
+mise run lint    # golangci-lint run ./...
 mise run fmt     # gofmt -s -w
 mise run tidy    # go mod tidy
 mise run smoke   # offline CLI smoke checks
