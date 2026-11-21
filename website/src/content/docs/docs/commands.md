@@ -487,8 +487,8 @@ It stays silent when:
 | Offline, behind a proxy, or GitHub API rate limited | the check fails silently |
 
 The lookup runs **alongside** the command and the answer is cached for 24h in
-`<config dir>/pyahu/version-check.json`, so it costs no wall-clock time: the command never waits
-more than 700ms for it, and the next day the answer is already on disk.
+`<config dir>/pyahu/version-check.json`. When the command finishes, the CLI waits at most 700ms for the
+answer; later commands reuse the cached answer while it is fresh.
 
 ### `pyahu check-update`
 

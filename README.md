@@ -23,7 +23,7 @@
 
 ---
 
-Pyahu CLI creates a local k3d cluster and runs the services your application needs.
+Pyahu CLI runs the services your application needs in a local Kubernetes cluster, created with k3d.
 The setup lives in `pyahu.yaml`, so a team can keep the same ports, service
 versions and defaults next to its code.
 
@@ -65,7 +65,7 @@ postgres  ready   18.4     localhost:5432
   for every developer.
 - **Real Kubernetes behavior.** Ingresses, Secrets, ConfigMaps and persistent
   volumes run in k3d and can be inspected when needed.
-- **More than a database.** Database, identity, messaging and CDC can run
+- **More than a database.** Database, identity, messaging and change data capture (CDC) can run
   together without a separate setup for each service.
 
 If all you need is a disposable database and Kubernetes behavior does not
@@ -102,7 +102,8 @@ if you are unsure.
 | Kafka Connect | Connectors, plugins and Debezium CDC | `http://localhost:8083` |
 | Kafka UI | Topics, consumers and connectors | `https://kafka-ui.localhost` |
 
-Services are enabled independently. A small stack can stay small:
+Enable only the services you need. ZITADEL requires PostgreSQL; Kafka Connect and Kafka UI require
+Kafka. A small stack can stay small:
 
 ```yaml
 apiVersion: cli.pyahu.io/v1alpha1
@@ -201,7 +202,8 @@ Three things worth knowing:
 
 - **The kubeconfig entry holds no credential.** It records where the cluster is
   and that this CLI should be asked for a token when one is needed. `kubectl`
-  calls `pyahu` on its own to refresh it, so nothing long-lived sits on disk.
+  calls `pyahu` on its own to refresh it. The CLI keeps your sign-in session,
+  including a refresh token, in `~/.pyahu/credentials.json`.
 - **Your kubeconfig is backed up before it is changed**, and every other context
   in it is left alone.
 - **What you can do there is decided by your role**, on the server, every time a

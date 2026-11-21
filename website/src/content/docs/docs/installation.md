@@ -3,7 +3,7 @@ title: Installation
 description: Install the Pyahu CLI on macOS, Linux, or Windows and set up the local dependencies.
 ---
 
-Pyahu is distributed as a single binary. Releases for macOS, Linux and Windows
+Pyahu CLI is distributed as a single binary. Releases for macOS, Linux and Windows
 (amd64 and arm64) are published on
 [GitHub Releases](https://github.com/pyahu/cli/releases) with `checksums.txt`.
 

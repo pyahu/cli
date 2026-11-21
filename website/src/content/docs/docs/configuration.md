@@ -71,8 +71,8 @@ services:
       client: 16379
 ```
 
-The **HTTP UIs** (ZITADEL, RabbitMQ, Kafka UI) do not use a host port: they go
-through Traefik on 80/443 with `*.localhost` hostnames (`https://kafka-ui.localhost`,
+The **HTTP UIs** (ZITADEL, RabbitMQ, Kafka UI) have no port of their own: they share host ports 80 and
+443 through Traefik, the cluster's HTTP router, with `*.localhost` hostnames (`https://kafka-ui.localhost`,
 `https://rabbitmq.localhost`, `https://zitadel.localhost`). To change the ZITADEL
 domain, use `services.zitadel.externalURL`.
 
@@ -148,10 +148,10 @@ with `externalURL: https://zitadel.localhost` (without the port) and run `pyahu 
 accepted, but they are ignored.
 :::
 
-## Redis
+## Valkey (service key `redis`)
 
-The `redis` service runs a single Valkey instance (Redis-compatible) with AOF
-enabled by default:
+The `redis` service runs a single Valkey instance (Redis-compatible), with append-only file (AOF)
+persistence enabled by default:
 
 ```yaml
 services:

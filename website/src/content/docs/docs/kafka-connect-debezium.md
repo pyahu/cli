@@ -3,7 +3,9 @@ title: Kafka Connect and Debezium
 description: How the Pyahu CLI creates source and sink connectors in the local Kafka Connect.
 ---
 
-In Kafka Connect, a connector is created from a configuration JSON sent to the Connect REST API.
+Kafka Connect moves data between Kafka and other systems. A source connector brings data into Kafka; a sink
+connector sends Kafka data to another system. Each connector is created from a configuration JSON sent to the
+Kafka Connect REST API.
 
 In Pyahu CLI v1, you don't need to keep that JSON as a file. You declare the connector in `pyahu.yaml`; the CLI generates or receives the JSON, writes it to a Kubernetes Secret, and creates a Job that applies the configuration to Kafka Connect.
 
@@ -16,7 +18,8 @@ The CLI's declarative surface covers two cases:
 
 ## Debezium/PostgreSQL source
 
-For Postgres CDC, use `type: source` and `kind: debezium.postgres`:
+For PostgreSQL change data capture (CDC), use `type: source` and `kind: debezium.postgres`. Merge this fragment
+into your `pyahu.yaml`, with `services.postgres` and `services.kafka` enabled too:
 
 ```yaml
 services:
@@ -88,7 +91,7 @@ PUT /connectors/app-cdc/config
 ## Plugins
 
 The default `quay.io/debezium/connect` image ships only Debezium. For any other
-connector — Redis Streams, JDBC, S3 — or for your own SMT, declare the artifacts
+connector (Redis Streams, JDBC, S3) or your own single message transform (SMT), declare the artifacts
 under `services.kafkaConnect.plugins`. The CLI installs each one into a plugin
 directory before the worker starts; there is no image to build and publish.
 
@@ -154,7 +157,8 @@ never installed" from "the connector started and failed".
 
 ## Custom sink
 
-Sink connectors are also Kafka Connect JSON. The difference is that the sink plugin must exist in the image used by `services.kafkaConnect.image`.
+Sink connectors are also Kafka Connect JSON. The sink plugin must be available to the Kafka Connect worker: declare it under `services.kafkaConnect.plugins`
+or use an image that already contains it.
 
 Example with a JDBC sink in a custom image that already contains the plugin:
 

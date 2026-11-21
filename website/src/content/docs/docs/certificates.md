@@ -3,8 +3,8 @@ title: Local certificates
 description: How the Pyahu CLI generates and installs local TLS for localhost and *.localhost.
 ---
 
-When at least one HTTP UI is enabled, Pyahu generates a local CA, creates a
-certificate for `localhost` and `*.localhost`, and writes the TLS pair to the
+When at least one HTTP UI is enabled, Pyahu CLI generates a local certificate authority (CA), creates a
+certificate for `localhost` and `*.localhost`, and writes the certificate and its private key to the
 Kubernetes Secret `pyahu-local-tls`. A public CA cannot issue certificates for
 these local names.
 

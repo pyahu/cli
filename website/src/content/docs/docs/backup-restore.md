@@ -3,7 +3,7 @@ title: Backup and restore
 description: How to generate dumps of the local PostgreSQL and restore local or S3 files.
 ---
 
-Backup and restore are commands, not YAML configuration. The goal is to be direct: take a real database dump from the local cluster to the host disk and restore it when needed.
+Back up the local PostgreSQL to a dump file on your machine and restore it with two commands, no YAML needed.
 
 ## Local backup
 
@@ -15,11 +15,14 @@ The CLI runs `pg_dump --format=custom --no-owner --no-acl` on the primary Postgr
 
 ## Local restore
 
+Pass the file your backup command printed to `--source`; the name below is an example.
+
 ```bash
 pyahu restore postgres app --source ./backups/pyahu-local-app-20260622-131500.dump --yes
 ```
 
-The restore uses `pg_restore`. By default, destructive operations ask for confirmation; in scripts, pass `--yes` intentionally.
+The restore uses `pg_restore`. By default `--clean` is on: matching database objects are dropped before the
+restore. Interactive runs ask for confirmation first; `--yes` skips it, so pass it in scripts only on purpose.
 
 ## Restore from S3
 

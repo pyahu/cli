@@ -41,7 +41,7 @@ export const content = {
     items: [
       { title: "One project file", text: "Services, ports and local defaults live in pyahu.yaml, next to the code that uses them.", icon: "code" },
       { title: "Kubernetes behavior", text: "Ingresses, Secrets, ConfigMaps and persistent volumes are real resources in a local k3d cluster.", icon: "layers" },
-      { title: "The full dependency chain", text: "Run database, identity, messaging and CDC together when the application needs all of them.", icon: "route" },
+      { title: "The full dependency chain", text: "Run database, identity, messaging and change data capture (CDC) together when the application needs all of them.", icon: "route" },
     ] as Point[],
     honest:
       "If you only need a disposable database and do not care about Kubernetes behavior, a single container may be enough. Pyahu is for projects that benefit from a repeatable local cluster.",
@@ -83,7 +83,7 @@ export const content = {
     eyebrow: "Kafka Connect",
     title: "Keep local CDC beside the rest of the stack",
     copy:
-      "Declare a Debezium PostgreSQL connector in pyahu.yaml. Pyahu applies it, checks every task, and removes registrations that no longer belong to the file. Custom connector plugins can be downloaded with a required SHA-256 or read from a local jar.",
+      "Declare a Debezium PostgreSQL connector in pyahu.yaml. The CLI applies it, checks every task, and removes the connectors it manages once you delete them from the file; connectors created by hand stay. Custom connector plugins can be downloaded with a required SHA-256 or read from a local jar.",
     link: "Kafka Connect and Debezium guide",
   },
   install: {

@@ -3,7 +3,7 @@ title: Getting started
 description: Create a local k3d stack and connect an application to its services.
 ---
 
-Pyahu CLI runs local application services in a k3d cluster. You choose the services
+Pyahu CLI runs local application services in a local Kubernetes cluster, created with k3d. You choose the services
 in `pyahu.yaml`; the CLI creates the cluster, waits for the workloads and prints
 the endpoints your application can use.
 
