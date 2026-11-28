@@ -76,6 +76,16 @@ The **HTTP UIs** (ZITADEL, RabbitMQ, Kafka UI) have no port of their own: they s
 `https://rabbitmq.localhost`, `https://zitadel.localhost`). To change the ZITADEL
 domain, use `services.zitadel.externalURL`.
 
+When another program already holds 80 or 443, move the shared entrypoints. The URLs then carry the port,
+such as `https://zitadel.localhost:8443`:
+
+```yaml
+cluster:
+  ingress:
+    http: 8080
+    https: 8443
+```
+
 All host port mappings bind to the IPv4 loopback address (`127.0.0.1`) so the
 local services are not published on LAN or other external interfaces.
 

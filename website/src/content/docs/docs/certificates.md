@@ -8,10 +8,10 @@ certificate for `localhost` and `*.localhost`, and writes the certificate and it
 Kubernetes Secret `pyahu-local-tls`. A public CA cannot issue certificates for
 these local names.
 
-The `*.localhost` wildcard covers all HTTP UIs behind Traefik
-(`zitadel.localhost`, `kafka-ui.localhost`, `rabbitmq.localhost`), so trusting the
-CA once covers them all. Plain `localhost` is listed separately, because the
-wildcard does not match the host without a subdomain.
+The certificate names `localhost`, `*.localhost` and the host of every enabled HTTP UI behind Traefik
+(`zitadel.localhost`, `kafka-ui.localhost`, `rabbitmq.localhost`). Browsers accept the wildcard for these
+hosts, but curl, OpenSSL and Node refuse a wildcard over a single label, so each host is named as well.
+Trusting the CA once covers them all.
 
 ## Status
 

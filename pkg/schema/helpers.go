@@ -65,9 +65,9 @@ func (s *Stack) enabledHostPorts() []hostPort {
 	values := []hostPort{}
 	// HTTP services share the Traefik entrypoints; only one pair of host ports.
 	if s.HTTPIngressEnabled() {
-		values = append(values, hostPort{field: "traefik web entrypoint (80)", port: DefaultHTTPPort})
+		values = append(values, hostPort{field: "cluster.ingress.http", port: s.IngressHTTPPort()})
 		if s.LocalTLSEnabled() {
-			values = append(values, hostPort{field: "traefik websecure entrypoint (443)", port: DefaultHTTPSPort})
+			values = append(values, hostPort{field: "cluster.ingress.https", port: s.IngressHTTPSPort()})
 		}
 	}
 	if s.PostgresEnabled() {

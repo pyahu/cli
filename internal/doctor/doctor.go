@@ -99,8 +99,8 @@ type portCheck struct {
 
 func portChecks(stack *schema.Stack) []portCheck {
 	return []portCheck{
-		{name: "http", enabled: stack.HTTPIngressEnabled(), port: schema.DefaultHTTPPort, field: "traefik web entrypoint"},
-		{name: "https", enabled: stack.HTTPIngressEnabled() && stack.LocalTLSEnabled(), port: schema.DefaultHTTPSPort, field: "traefik websecure entrypoint"},
+		{name: "http", enabled: stack.HTTPIngressEnabled(), port: stack.IngressHTTPPort(), field: "cluster.ingress.http"},
+		{name: "https", enabled: stack.HTTPIngressEnabled() && stack.LocalTLSEnabled(), port: stack.IngressHTTPSPort(), field: "cluster.ingress.https"},
 		{name: "postgres", enabled: stack.PostgresEnabled(), port: stack.PostgresPort(), field: "services.postgres.ports.primary"},
 		{name: "postgres-read", enabled: stack.PostgresEnabled() && stack.PostgresReadReplicas() > 0, port: stack.PostgresReadPort(), field: "services.postgres.ports.read"},
 		{name: "rabbitmq", enabled: stack.RabbitMQEnabled(), port: stack.RabbitMQPort(), field: "services.rabbitmq.ports.amqp"},

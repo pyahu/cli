@@ -1,6 +1,10 @@
 package schema
 
-import "fmt"
+import (
+	"fmt"
+	"net/url"
+	"strings"
+)
 
 func (s *Stack) EnabledServices() []string {
 	services := make([]string, 0, 6)
@@ -67,19 +71,35 @@ func (s *Stack) HTTPIngressEnabled() bool {
 	return s.ZitadelEnabled() || s.KafkaUIEnabled() || s.RabbitMQManagementEnabled()
 }
 
-func (s *Stack) localHTTPScheme() string {
+// IngressHTTPPort and IngressHTTPSPort are the host ports of the Traefik
+// entrypoints.
+func (s *Stack) IngressHTTPPort() int {
+	return defaultPort(s.Cluster.Ingress.HTTP, 0, DefaultHTTPPort)
+}
+
+func (s *Stack) IngressHTTPSPort() int {
+	return defaultPort(s.Cluster.Ingress.HTTPS, 0, DefaultHTTPSPort)
+}
+
+// LocalURL is the browser-facing URL of an HTTP service behind Traefik, with
+// the entrypoint's port when it is not the scheme's default.
+func (s *Stack) LocalURL(host string) string {
+	scheme, port, standard := "http", s.IngressHTTPPort(), DefaultHTTPPort
 	if s.LocalTLSEnabled() {
-		return "https"
+		scheme, port, standard = "https", s.IngressHTTPSPort(), DefaultHTTPSPort
 	}
-	return "http"
+	if port != standard {
+		return fmt.Sprintf("%s://%s:%d", scheme, host, port)
+	}
+	return scheme + "://" + host
 }
 
 func (s *Stack) KafkaUIExternalURL() string {
-	return s.localHTTPScheme() + "://kafka-ui.localhost"
+	return s.LocalURL("kafka-ui.localhost")
 }
 
 func (s *Stack) RabbitMQManagementExternalURL() string {
-	return s.localHTTPScheme() + "://rabbitmq.localhost"
+	return s.LocalURL("rabbitmq.localhost")
 }
 
 func (s *Stack) LocalTLSEnabled() bool {
@@ -91,7 +111,26 @@ func (s *Stack) LocalTLSRequired() bool {
 }
 
 func (s *Stack) LocalTLSDomains() []string {
-	return normalizeLocalTLSDomains(s.LocalTLS.Domains)
+	return normalizeLocalTLSDomains(append(append([]string{}, s.LocalTLS.Domains...), s.ingressHosts()...))
+}
+
+// ingressHosts lists the host of every HTTP service behind Traefik. The
+// certificate names each one, because OpenSSL, LibreSSL and Node refuse a
+// wildcard over a single label such as *.localhost.
+func (s *Stack) ingressHosts() []string {
+	var hosts []string
+	if s.ZitadelEnabled() {
+		if parsed, err := url.Parse(s.Services.Zitadel.ExternalURL); err == nil && strings.HasSuffix(parsed.Hostname(), ".localhost") {
+			hosts = append(hosts, parsed.Hostname())
+		}
+	}
+	if s.RabbitMQManagementEnabled() {
+		hosts = append(hosts, "rabbitmq.localhost")
+	}
+	if s.KafkaUIEnabled() {
+		hosts = append(hosts, "kafka-ui.localhost")
+	}
+	return hosts
 }
 
 func (s *Stack) LocalTLSSecretName() string {
@@ -109,9 +148,9 @@ func (s *Stack) LocalTLSCAConfigMapName() string {
 }
 
 func DefaultLocalTLSDomains() []string {
-	// *.localhost covers every single-label subdomain (zitadel.localhost,
-	// kafka-ui.localhost, ...). localhost is kept because the wildcard does not
-	// match the bare host.
+	// Browsers accept *.localhost for zitadel.localhost, kafka-ui.localhost, ...;
+	// OpenSSL-based clients do not, so LocalTLSDomains also names each enabled
+	// host. localhost is kept because the wildcard does not match the bare host.
 	return []string{"localhost", "*.localhost"}
 }
 

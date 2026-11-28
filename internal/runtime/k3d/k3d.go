@@ -221,12 +221,13 @@ func RenderConfig(stack *schema.Stack) ([]byte, error) {
 		},
 	}
 
-	// HTTP/HTTPS services share the Traefik entrypoints on host 80/443 (the k3d
-	// loadbalancer). Each gets an Ingress with its own *.localhost hostname.
+	// HTTP/HTTPS services share the Traefik entrypoints on the cluster.ingress
+	// host ports (the k3d loadbalancer). Each gets an Ingress with its own
+	// *.localhost hostname.
 	if stack.HTTPIngressEnabled() {
-		cfg.Ports = append(cfg.Ports, portMapping{Port: loopbackPort(schema.DefaultHTTPPort, 80), NodeFilters: []string{"loadbalancer"}})
+		cfg.Ports = append(cfg.Ports, portMapping{Port: loopbackPort(stack.IngressHTTPPort(), 80), NodeFilters: []string{"loadbalancer"}})
 		if stack.LocalTLSEnabled() {
-			cfg.Ports = append(cfg.Ports, portMapping{Port: loopbackPort(schema.DefaultHTTPSPort, 443), NodeFilters: []string{"loadbalancer"}})
+			cfg.Ports = append(cfg.Ports, portMapping{Port: loopbackPort(stack.IngressHTTPSPort(), 443), NodeFilters: []string{"loadbalancer"}})
 		}
 	}
 	if stack.PostgresEnabled() {

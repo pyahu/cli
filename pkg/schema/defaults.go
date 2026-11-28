@@ -24,6 +24,12 @@ func (s *Stack) SetDefaults() {
 	if s.Cluster.Servers == 0 {
 		s.Cluster.Servers = 1
 	}
+	if s.Cluster.Ingress.HTTP == 0 {
+		s.Cluster.Ingress.HTTP = DefaultHTTPPort
+	}
+	if s.Cluster.Ingress.HTTPS == 0 {
+		s.Cluster.Ingress.HTTPS = DefaultHTTPSPort
+	}
 	if s.LocalTLS.SecretName == "" {
 		s.LocalTLS.SecretName = DefaultLocalTLSSecretName
 	}
@@ -77,13 +83,9 @@ func (s *Stack) SetDefaults() {
 			s.Services.Zitadel.DatabaseRef = "postgres"
 		}
 		if s.Services.Zitadel.ExternalURL == "" {
-			// HTTP services share the Traefik entrypoints on host 80/443, so the
-			// external URL is portless. TCP services keep their own host ports.
-			if s.LocalTLSEnabled() {
-				s.Services.Zitadel.ExternalURL = "https://zitadel.localhost"
-			} else {
-				s.Services.Zitadel.ExternalURL = "http://zitadel.localhost"
-			}
+			// HTTP services share the Traefik entrypoints, so the external URL
+			// names a port only when the entrypoint is not on 80/443.
+			s.Services.Zitadel.ExternalURL = s.LocalURL("zitadel.localhost")
 		}
 		if s.Services.Zitadel.Admin.Username == "" {
 			s.Services.Zitadel.Admin.Username = DefaultZitadelAdminUser

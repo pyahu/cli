@@ -93,3 +93,31 @@ func TestLocalTLSRequiredForEveryIngressService(t *testing.T) {
 		})
 	}
 }
+
+func TestLocalTLSDomainsNameEveryIngressHost(t *testing.T) {
+	stack := &Stack{
+		Metadata: Metadata{Name: "demo"},
+		Services: Services{
+			Postgres: &PostgresService{Enabled: Bool(true)},
+			Zitadel:  &ZitadelService{Enabled: Bool(true)},
+			RabbitMQ: &RabbitMQService{Enabled: Bool(true)},
+			Kafka:    &KafkaService{Enabled: Bool(true)},
+			KafkaUI:  &KafkaUIService{Enabled: Bool(true)},
+		},
+	}
+	stack.SetDefaults()
+
+	got := stack.LocalTLSDomains()
+	want := []string{"localhost", "*.localhost", "zitadel.localhost", "rabbitmq.localhost", "kafka-ui.localhost"}
+	if len(got) != len(want) {
+		t.Fatalf("LocalTLSDomains() = %v, want %v", got, want)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("LocalTLSDomains() = %v, want %v", got, want)
+		}
+	}
+	if errs := stack.Validate(); errs != nil {
+		t.Fatalf("Validate() = %v", errs)
+	}
+}

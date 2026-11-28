@@ -211,6 +211,9 @@ cluster:
   k3sVersion: rancher/k3s:v1.36.4-k3s1
   servers: 1
   agents: 0
+  ingress:
+    http: 80
+    https: 443
 ```
 
 Defaults:
@@ -220,6 +223,9 @@ Defaults:
 - `k3sVersion`: `rancher/k3s:v1.36.4-k3s1`
 - `servers`: `1`
 - `agents`: `0`
+- `ingress.http`: `80` and `ingress.https`: `443`, the host ports of the Traefik
+  entrypoints that every HTTP service shares. A URL of such a service names the
+  port only when it is not the default, such as `https://zitadel.localhost:8443`.
 
 The default k3s minor matches the CLI's `client-go` minor. CI exercises the
 default and the previous Kubernetes minor; explicitly configured versions
@@ -249,9 +255,11 @@ localTLS:
 Defaults:
 
 - `enabled`: `true`
-- `domains`: `localhost` and `*.localhost`; these are always included when local
-  TLS is enabled. `*.localhost` covers every `.localhost` subdomain
-  (`zitadel.localhost`, `kafka-ui.localhost`, ...)
+- `domains`: `localhost`, `*.localhost` and the host of every enabled HTTP
+  service (`zitadel.localhost`, `rabbitmq.localhost`, `kafka-ui.localhost`);
+  these are always included when local TLS is enabled. Browsers accept
+  `*.localhost` for a subdomain, but OpenSSL, LibreSSL and Node refuse a
+  wildcard over a single label, so each host is named too
 - `secretName`: `pyahu-local-tls`
 - `caConfigMapName`: `pyahu-local-ca`
 

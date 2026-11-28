@@ -67,13 +67,21 @@ type Metadata struct {
 }
 
 type ClusterConfig struct {
-	Runtime     string     `json:"runtime,omitempty" yaml:"runtime,omitempty"`
-	Name        string     `json:"name,omitempty" yaml:"name,omitempty"`
-	Namespace   string     `json:"namespace,omitempty" yaml:"namespace,omitempty"`
-	K3SVersion  string     `json:"k3sVersion,omitempty" yaml:"k3sVersion,omitempty"`
-	Servers     int        `json:"servers,omitempty" yaml:"servers,omitempty"`
-	Agents      int        `json:"agents,omitempty" yaml:"agents,omitempty"`
-	LegacyPorts PortConfig `json:"ports,omitempty" yaml:"ports,omitempty"`
+	Runtime    string `json:"runtime,omitempty" yaml:"runtime,omitempty"`
+	Name       string `json:"name,omitempty" yaml:"name,omitempty"`
+	Namespace  string `json:"namespace,omitempty" yaml:"namespace,omitempty"`
+	K3SVersion string `json:"k3sVersion,omitempty" yaml:"k3sVersion,omitempty"`
+	Servers    int    `json:"servers,omitempty" yaml:"servers,omitempty"`
+	Agents     int    `json:"agents,omitempty" yaml:"agents,omitempty"`
+	// Ingress holds the host ports of the Traefik entrypoints that every HTTP
+	// service shares (default 80 and 443).
+	Ingress     IngressPorts `json:"ingress,omitempty" yaml:"ingress,omitempty"`
+	LegacyPorts PortConfig   `json:"ports,omitempty" yaml:"ports,omitempty"`
+}
+
+type IngressPorts struct {
+	HTTP  int `json:"http,omitempty" yaml:"http,omitempty"`
+	HTTPS int `json:"https,omitempty" yaml:"https,omitempty"`
 }
 
 type LocalTLSConfig struct {

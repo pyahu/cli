@@ -276,3 +276,27 @@ func TestRenderConfigIncludesRedisPortWhenEnabled(t *testing.T) {
 		t.Fatalf("redis port mapping missing:\n%s", data)
 	}
 }
+
+func TestRenderConfigPublishesIngressOnConfiguredPorts(t *testing.T) {
+	stack := &schema.Stack{
+		Metadata: schema.Metadata{Name: "demo"},
+		Cluster:  schema.ClusterConfig{Ingress: schema.IngressPorts{HTTP: 8880, HTTPS: 8443}},
+		Services: schema.Services{
+			Postgres: &schema.PostgresService{Enabled: schema.Bool(true)},
+			Zitadel:  &schema.ZitadelService{Enabled: schema.Bool(true)},
+		},
+	}
+	stack.SetDefaults()
+
+	data, err := RenderConfig(stack)
+	if err != nil {
+		t.Fatal(err)
+	}
+	config := string(data)
+	if !strings.Contains(config, "127.0.0.1:8880:80") || !strings.Contains(config, "127.0.0.1:8443:443") {
+		t.Fatalf("missing configured ingress ports:\n%s", config)
+	}
+	if got, want := stack.Services.Zitadel.ExternalURL, "https://zitadel.localhost:8443"; got != want {
+		t.Fatalf("zitadel externalURL = %q, want %q", got, want)
+	}
+}
