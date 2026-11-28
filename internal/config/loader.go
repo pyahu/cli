@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/pyahu/cli/pkg/schema"
 	"gopkg.in/yaml.v3"
@@ -100,7 +101,14 @@ func GlobalPath() (string, error) {
 	return filepath.Join(dir, globalFileName), nil
 }
 
+// NoGlobalConfigEnv, set to 1 or true, loads the project stack file alone,
+// for CI and for a team that wants the file to be the whole truth.
+const NoGlobalConfigEnv = "PYAHU_NO_GLOBAL_CONFIG"
+
 func FindGlobal() (string, bool, error) {
+	if value := strings.ToLower(os.Getenv(NoGlobalConfigEnv)); value == "1" || value == "true" {
+		return "", false, nil
+	}
 	path, err := GlobalPath()
 	if err != nil {
 		return "", false, nil

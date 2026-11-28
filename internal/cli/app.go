@@ -34,17 +34,18 @@ type app struct {
 }
 
 type options struct {
-	file    string
-	output  string
-	noColor bool
-	quiet   bool
-	verbose bool
-	noInput bool
-	version string
-	commit  string
-	date    string
-	out     io.Writer
-	err     io.Writer
+	file           string
+	output         string
+	noColor        bool
+	quiet          bool
+	verbose        bool
+	noInput        bool
+	noGlobalConfig bool
+	version        string
+	commit         string
+	date           string
+	out            io.Writer
+	err            io.Writer
 }
 
 type dependencies struct {

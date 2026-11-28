@@ -245,6 +245,9 @@ You can define global defaults in the system configuration directory:
 
 The global file is loaded first; the project's `pyahu.yaml` overrides the values.
 
+Set `PYAHU_NO_GLOBAL_CONFIG=1`, or pass `--no-global-config`, to load the project's file alone: in CI, or when a
+team wants the file in the repository to be the whole stack.
+
 ## Local credentials
 
 PostgreSQL, ZITADEL and RabbitMQ credentials can live in the project

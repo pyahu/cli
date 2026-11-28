@@ -1124,3 +1124,37 @@ func TestLoadRejectsAbsolutePluginFile(t *testing.T) {
 		t.Fatalf("error = %v", err)
 	}
 }
+
+func TestNoGlobalConfigLoadsTheProjectFileAlone(t *testing.T) {
+	isolateUserConfigDir(t)
+	globalPath, err := GlobalPath()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(globalPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(globalPath, []byte("services:\n  redis:\n    enabled: true\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	projectPath := filepath.Join(t.TempDir(), DefaultFileName)
+	if err := os.WriteFile(projectPath, []byte("apiVersion: cli.pyahu.io/v1alpha1\nkind: Stack\nmetadata:\n  name: demo\nservices:\n  postgres: {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	merged, err := LoadFromFlag(projectPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !merged.Data.RedisEnabled() {
+		t.Fatal("the global config did not apply without the variable")
+	}
+	t.Setenv(NoGlobalConfigEnv, "1")
+	alone, err := LoadFromFlag(projectPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if alone.Data.RedisEnabled() {
+		t.Fatal("the global config applied although PYAHU_NO_GLOBAL_CONFIG=1")
+	}
+}
