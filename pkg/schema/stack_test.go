@@ -157,3 +157,39 @@ func TestSeedVariablesNeedASeedAndPsqlNames(t *testing.T) {
 		}
 	}
 }
+
+func TestZitadelEntitiesAreValidated(t *testing.T) {
+	stack := &Stack{
+		Metadata: Metadata{Name: "demo"},
+		Services: Services{
+			Postgres: &PostgresService{Enabled: Bool(true)},
+			Zitadel: &ZitadelService{
+				Enabled: Bool(true),
+				Projects: []ZitadelProject{
+					{ID: "shop", Apps: []ZitadelApp{{Name: "shop-web", RedirectURIs: []string{"http://localhost:3001/cb"}, EnvFile: "../outside.env"}}},
+					{ID: "Shop_2", Apps: []ZitadelApp{{Name: "shop-web"}}},
+				},
+				Users: []ZitadelUser{{Username: "developer"}},
+			},
+		},
+	}
+	stack.SetDefaults()
+	err := stack.Validate()
+	if err == nil {
+		t.Fatal("Validate() = nil, want errors")
+	}
+	for _, want := range []string{
+		"projects[0].apps[0].envFile must be a path inside the project",
+		"projects[1].id must be lowercase",
+		"projects[1].apps[0].name repeats shop-web of project shop",
+		"projects[1].apps[0].redirectURIs needs at least one URI",
+		"users[0].password is required",
+	} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("Validate() = %v, want %q", err, want)
+		}
+	}
+	if got := stack.Services.Zitadel.Users[0].Email; got != "developer@example.com" {
+		t.Fatalf("default email = %q", got)
+	}
+}

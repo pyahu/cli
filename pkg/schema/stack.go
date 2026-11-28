@@ -52,6 +52,8 @@ var (
 	dbNameRE    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 	topicNameRE = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
 	sha256RE    = regexp.MustCompile(`^[a-f0-9]{64}$`)
+	zitadelIDRE = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+	usernameRE  = regexp.MustCompile(`^[a-z0-9]([a-z0-9._-]{0,61}[a-z0-9])?$`)
 )
 
 type Stack struct {
@@ -176,6 +178,37 @@ type ZitadelService struct {
 	DatabaseRef string       `json:"databaseRef,omitempty" yaml:"databaseRef,omitempty"`
 	MasterKey   string       `json:"masterKey,omitempty" yaml:"masterKey,omitempty"`
 	Admin       ZitadelAdmin `json:"admin,omitempty" yaml:"admin,omitempty"`
+	// Projects and Users are provisioned on every `pyahu up`. Nothing is
+	// deleted when it leaves the file.
+	Projects []ZitadelProject `json:"projects,omitempty" yaml:"projects,omitempty"`
+	Users    []ZitadelUser    `json:"users,omitempty" yaml:"users,omitempty"`
+}
+
+// ZitadelProject is created with ID as its project ID. ZITADEL puts the
+// project ID in the aud claim of the JWT access tokens it issues to the
+// project's apps, so a service can check a fixed audience.
+type ZitadelProject struct {
+	ID   string       `json:"id" yaml:"id"`
+	Apps []ZitadelApp `json:"apps,omitempty" yaml:"apps,omitempty"`
+}
+
+// ZitadelApp is a web OIDC application: authorization code with refresh
+// tokens, client secret basic, JWT access tokens, development mode on.
+type ZitadelApp struct {
+	Name                   string   `json:"name" yaml:"name"`
+	RedirectURIs           []string `json:"redirectURIs" yaml:"redirectURIs"`
+	PostLogoutRedirectURIs []string `json:"postLogoutRedirectURIs,omitempty" yaml:"postLogoutRedirectURIs,omitempty"`
+	// EnvFile, relative to the stack file, receives OIDC_ISSUER_URI,
+	// OIDC_CLIENT_ID, OIDC_CLIENT_SECRET and the Node trust settings.
+	EnvFile string `json:"envFile,omitempty" yaml:"envFile,omitempty"`
+}
+
+// ZitadelUser is a human user with a verified email whose password does not
+// have to be changed. Username is also its user ID.
+type ZitadelUser struct {
+	Username string `json:"username" yaml:"username"`
+	Password string `json:"password" yaml:"password"`
+	Email    string `json:"email,omitempty" yaml:"email,omitempty"`
 }
 
 type ZitadelPorts struct {

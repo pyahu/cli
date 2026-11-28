@@ -93,6 +93,11 @@ func (s *Stack) SetDefaults() {
 		if s.Services.Zitadel.Admin.Password == "" {
 			s.Services.Zitadel.Admin.Password = DefaultZitadelPassword
 		}
+		for i := range s.Services.Zitadel.Users {
+			if s.Services.Zitadel.Users[i].Email == "" {
+				s.Services.Zitadel.Users[i].Email = s.Services.Zitadel.Users[i].Username + "@example.com"
+			}
+		}
 		if s.Services.Zitadel.MasterKey == "" {
 			s.Services.Zitadel.MasterKey = DefaultZitadelMasterKey
 		}

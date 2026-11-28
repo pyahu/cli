@@ -87,9 +87,21 @@ func (a *app) newUpCmd() *cobra.Command {
 				return err
 			}
 
+			var trust *certs.TrustPaths
 			if err := a.phase("Configuring services: "+strings.Join(stack.EnabledServices(), ", "), func() (string, error) {
 				if err := client.ApplyStack(ctx, stack, loaded.Dir); err != nil {
 					return "", serviceError(err.Error())
+				}
+				if stack.LocalTLSRequired() {
+					_, caPEM, err := certs.EnsureCA()
+					if err != nil {
+						return "", serviceError(err.Error())
+					}
+					paths, err := certs.WriteTrust(loaded.Dir, caPEM)
+					if err != nil {
+						return "", serviceError("write the local trust files: " + err.Error())
+					}
+					trust = &paths
 				}
 				return "", nil
 			}); err != nil {
@@ -126,6 +138,27 @@ func (a *app) newUpCmd() *cobra.Command {
 						return "", nil
 					}); err != nil {
 						return err
+					}
+					if z := stack.Services.Zitadel; len(z.Projects) > 0 || len(z.Users) > 0 {
+						if err := a.phase("Provisioning ZITADEL projects, apps and users", func() (string, error) {
+							creds, err := client.ProvisionZitadel(ctx, stack)
+							if err != nil {
+								return "", serviceError(err.Error())
+							}
+							for _, project := range z.Projects {
+								for _, app := range project.Apps {
+									if app.EnvFile == "" {
+										continue
+									}
+									if err := writeAppEnv(loaded.Dir, app.EnvFile, creds[app.Name], trust); err != nil {
+										return "", serviceError(err.Error())
+									}
+								}
+							}
+							return "", nil
+						}); err != nil {
+							return err
+						}
 					}
 				}
 			}

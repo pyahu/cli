@@ -112,6 +112,29 @@ services:
 If the seed fails, nothing of it stays and the next `up` runs it again. `image` takes a full reference, such as
 the one production runs; without it the CLI runs `postgres:<version>-alpine`.
 
+## Sign-in for your app
+
+ZITADEL can come up with your app's project, its OIDC client and a user to sign in with:
+
+```yaml
+services:
+  zitadel:
+    projects:
+      - id: shop                     # tokens carry it in aud
+        apps:
+          - name: shop-web
+            redirectURIs: [http://localhost:3001/api/auth/oauth2/callback/oidc]
+            envFile: frontends/web/.env.pyahu
+    users:
+      - username: developer
+        password: Password1!
+```
+
+`pyahu up` writes the app's client ID and secret, the issuer and the Node trust settings to `envFile`. Run the
+frontend with `node --env-file=.env.pyahu ...`, keep the file out of git, and sign in as `developer`. A Java
+service trusts the local CA with `-Djavax.net.ssl.trustStore=.pyahu/local/certs/truststore.p12
+-Djavax.net.ssl.trustStorePassword=pyahu-local`.
+
 ## Apply or recreate?
 
 `pyahu up` reconciles the Kubernetes resources generated from the current

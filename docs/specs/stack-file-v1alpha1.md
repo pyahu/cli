@@ -400,6 +400,69 @@ Connection output:
 - `ZITADEL_ADMIN_USER`
 - `ZITADEL_ADMIN_PASSWORD`
 
+#### Projects, apps and users
+
+```yaml
+services:
+  zitadel:
+    projects:
+      - id: shop
+        apps:
+          - name: shop-web
+            redirectURIs: [http://localhost:3001/api/auth/oauth2/callback/oidc]
+            postLogoutRedirectURIs: [http://localhost:3001]
+            envFile: frontends/web/.env.pyahu
+    users:
+      - username: developer
+        password: Password1!
+        email: developer@example.com
+```
+
+After the services are ready, `pyahu up` provisions these through ZITADEL's
+API with the service account's PAT:
+
+- A project is created with `id` as its project ID. ZITADEL puts the project
+  ID in the `aud` claim of the JWT access tokens it issues to the project's apps
+  (with the app's client ID), so a service can check a fixed audience.
+- An app is a web OIDC application: authorization code with refresh tokens,
+  client secret basic, JWT access tokens, development mode on (ZITADEL accepts
+  `http://localhost` redirects only then). ZITADEL generates the client ID and
+  shows the secret once; the CLI keeps both in the Secret `pyahu-zitadel-apps`
+  and regenerates the secret if that Secret is lost. The redirect URIs are set
+  again on every `up`. App names are unique in the stack.
+- A user is a human user with a verified email and a password that does not
+  have to be changed; the username is also its user ID. The password is set
+  again on every `up`. `email` defaults to `<username>@example.com`.
+- Nothing is deleted when it leaves the file.
+
+`envFile`, relative to the stack file, receives the app's settings as a dotenv
+file (mode `0600`, values single quoted). The CLI writes only a file it wrote
+before, so it never replaces a file of yours:
+
+```text
+OIDC_ISSUER_URI='https://zitadel.localhost'
+OIDC_CLIENT_ID='...'
+OIDC_CLIENT_SECRET='...'
+NODE_OPTIONS='--use-openssl-ca'
+SSL_CERT_FILE='/abs/path/.pyahu/local/certs/ca-bundle.pem'
+```
+
+The last two make Node trust the local CA when it loads the file with
+`node --env-file`; Node ignores `NODE_EXTRA_CA_CERTS` from an env file.
+
+#### Trust files
+
+With local TLS, every `pyahu up` writes the public roots of the NSS trust
+store (the one Firefox ships) and the local CA to `.pyahu/local/certs/`:
+
+- `ca-bundle.pem`, for OpenSSL-based clients (`SSL_CERT_FILE`, `curl --cacert`);
+- `truststore.p12`, a PKCS12 trust store for the JVM
+  (`-Djavax.net.ssl.trustStore=<path> -Djavax.net.ssl.trustStorePassword=pyahu-local`).
+  The password protects nothing: the file holds public certificates only.
+
+Roots that NSS trusts only with extra constraints are left out, and a
+corporate CA of the host is not included.
+
 ### RabbitMQ
 
 ```yaml

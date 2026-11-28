@@ -3,6 +3,7 @@ package schema
 import (
 	"errors"
 	"fmt"
+	"net/url"
 	"path/filepath"
 	"strings"
 
@@ -62,6 +63,9 @@ func (s *Stack) Validate() error {
 	}
 	if s.ZitadelEnabled() && !s.PostgresEnabled() {
 		errs = append(errs, "services.zitadel requires services.postgres")
+	}
+	if s.ZitadelEnabled() {
+		errs = append(errs, validateZitadelEntities(s.Services.Zitadel)...)
 	}
 	if s.KafkaConnectEnabled() && !s.KafkaEnabled() {
 		errs = append(errs, "services.kafkaConnect requires services.kafka")
@@ -323,4 +327,67 @@ func (s *Stack) Validate() error {
 		return errors.New(strings.Join(errs, "; "))
 	}
 	return nil
+}
+
+func validateZitadelEntities(z *ZitadelService) []string {
+	var errs []string
+	projects := map[string]bool{}
+	apps := map[string]string{}
+	envFiles := map[string]bool{}
+	for i, project := range z.Projects {
+		field := fmt.Sprintf("services.zitadel.projects[%d]", i)
+		if !zitadelIDRE.MatchString(project.ID) {
+			errs = append(errs, field+".id must be lowercase letters, digits and hyphens")
+		}
+		if projects[project.ID] {
+			errs = append(errs, field+".id repeats "+project.ID)
+		}
+		projects[project.ID] = true
+		for j, app := range project.Apps {
+			appField := fmt.Sprintf("%s.apps[%d]", field, j)
+			if !zitadelIDRE.MatchString(app.Name) {
+				errs = append(errs, appField+".name must be lowercase letters, digits and hyphens")
+			}
+			if other, ok := apps[app.Name]; ok {
+				errs = append(errs, fmt.Sprintf("%s.name repeats %s of project %s; app names are unique in the stack", appField, app.Name, other))
+			}
+			apps[app.Name] = project.ID
+			if len(app.RedirectURIs) == 0 {
+				errs = append(errs, appField+".redirectURIs needs at least one URI")
+			}
+			for _, uri := range append(append([]string{}, app.RedirectURIs...), app.PostLogoutRedirectURIs...) {
+				if parsed, err := url.Parse(uri); err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+					errs = append(errs, fmt.Sprintf("%s has an invalid URI %q", appField, uri))
+				}
+			}
+			if app.EnvFile != "" {
+				clean := filepath.Clean(app.EnvFile)
+				if filepath.IsAbs(app.EnvFile) || clean == ".." || strings.HasPrefix(clean, ".."+string(filepath.Separator)) {
+					errs = append(errs, appField+".envFile must be a path inside the project, relative to the stack file")
+				}
+				if envFiles[clean] {
+					errs = append(errs, appField+".envFile is used by another app")
+				}
+				envFiles[clean] = true
+			}
+		}
+	}
+	users := map[string]bool{}
+	for i, user := range z.Users {
+		field := fmt.Sprintf("services.zitadel.users[%d]", i)
+		if !usernameRE.MatchString(user.Username) {
+			errs = append(errs, field+".username must be lowercase letters, digits, dots, hyphens and underscores")
+		}
+		if users[user.Username] {
+			errs = append(errs, field+".username repeats "+user.Username)
+		}
+		users[user.Username] = true
+		if strings.TrimSpace(user.Password) == "" {
+			errs = append(errs, field+".password is required")
+		}
+		if !strings.Contains(user.Email, "@") {
+			errs = append(errs, field+".email must be an email address")
+		}
+	}
+	return errs
 }
