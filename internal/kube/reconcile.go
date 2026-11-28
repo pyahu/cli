@@ -94,6 +94,11 @@ func desiredResourceInventory(stack *schema.Stack) (resourceInventory, error) {
 		desired.deployments["kafka-ui"] = struct{}{}
 		desired.ingresses["kafka-ui"] = struct{}{}
 	}
+	if stack.LGTMEnabled() {
+		desired.services["lgtm"] = struct{}{}
+		desired.deployments["lgtm"] = struct{}{}
+		desired.ingresses["lgtm"] = struct{}{}
+	}
 	if stack.ZitadelEnabled() {
 		desired.services["zitadel"] = struct{}{}
 		desired.deployments["zitadel"] = struct{}{}

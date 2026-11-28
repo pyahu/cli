@@ -29,7 +29,19 @@ func (s *Stack) EnabledServices() []string {
 	if s.KafkaUIEnabled() {
 		services = append(services, "kafka-ui")
 	}
+	if s.LGTMEnabled() {
+		services = append(services, "lgtm")
+	}
 	return services
+}
+
+func (s *Stack) LGTMEnabled() bool {
+	return s.Services.LGTM != nil && enabled(s.Services.LGTM.Enabled)
+}
+
+// GrafanaExternalURL is where the browser reaches the Grafana of the LGTM pod.
+func (s *Stack) GrafanaExternalURL() string {
+	return s.LocalURL("grafana.localhost")
 }
 
 func (s *Stack) PostgresEnabled() bool {
@@ -68,7 +80,7 @@ func (s *Stack) RabbitMQManagementEnabled() bool {
 // HTTPIngressEnabled reports whether any service is exposed through Traefik on the
 // shared host entrypoints (80/443). TCP services are exposed via NodePort instead.
 func (s *Stack) HTTPIngressEnabled() bool {
-	return s.ZitadelEnabled() || s.KafkaUIEnabled() || s.RabbitMQManagementEnabled()
+	return s.ZitadelEnabled() || s.KafkaUIEnabled() || s.RabbitMQManagementEnabled() || s.LGTMEnabled()
 }
 
 // PostgresImage is the image of every PostgreSQL container.
@@ -140,6 +152,9 @@ func (s *Stack) ingressHosts() []string {
 	}
 	if s.KafkaUIEnabled() {
 		hosts = append(hosts, "kafka-ui.localhost")
+	}
+	if s.LGTMEnabled() {
+		hosts = append(hosts, "grafana.localhost")
 	}
 	return hosts
 }

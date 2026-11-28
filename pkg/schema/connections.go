@@ -52,6 +52,10 @@ func (s *Stack) ConnectionEnv() map[string]string {
 	if s.KafkaUIEnabled() {
 		env["KAFKA_UI_URL"] = s.KafkaUIExternalURL()
 	}
+	if s.LGTMEnabled() {
+		env["OTEL_EXPORTER_OTLP_ENDPOINT"] = fmt.Sprintf("http://localhost:%d", s.Services.LGTM.Ports.OTLPHTTP)
+		env["GRAFANA_URL"] = s.GrafanaExternalURL()
+	}
 	return env
 }
 

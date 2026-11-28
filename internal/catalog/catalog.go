@@ -50,6 +50,7 @@ func Build(stack *schema.Stack, statuses []kube.ServiceStatus, clusterRunning bo
 		kafka(stack, statusByName["kafka"], clusterRunning),
 		kafkaConnect(stack, statusByName["kafka-connect"], clusterRunning),
 		kafkaUI(stack, statusByName["kafka-ui"], clusterRunning),
+		lgtm(stack, statusByName["lgtm"], clusterRunning),
 	}
 	return services
 }
@@ -433,6 +434,56 @@ func kafkaUI(stack *schema.Stack, status kube.ServiceStatus, clusterRunning bool
 		Env:     selectEnv(env, "KAFKA_UI_URL"),
 		Details: details,
 		Pods:    pods,
+	}
+}
+
+func lgtm(stack *schema.Stack, status kube.ServiceStatus, clusterRunning bool) Service {
+	ready, state, message, pods := statusFor(stack.LGTMEnabled(), status, clusterRunning)
+	env := stack.ConnectionEnv()
+	version := ""
+	details := map[string]string{}
+	endpoints := []Endpoint{}
+	if stack.Services.LGTM != nil {
+		image := stack.Services.LGTM.Image
+		details["image"] = image
+		if tag := strings.SplitN(strings.SplitN(image, "@", 2)[0], ":", 2); len(tag) == 2 {
+			version = tag[1]
+		}
+		endpoints = []Endpoint{{
+			Name:     "otlp-http",
+			Protocol: "http",
+			Host:     "localhost",
+			Port:     stack.Services.LGTM.Ports.OTLPHTTP,
+			URL:      env["OTEL_EXPORTER_OTLP_ENDPOINT"],
+			Internal: fmt.Sprintf("lgtm.%s.svc.cluster.local:4318", stack.Cluster.Namespace),
+		}, {
+			Name:     "otlp-grpc",
+			Protocol: "grpc",
+			Host:     "localhost",
+			Port:     stack.Services.LGTM.Ports.OTLPGRPC,
+			Internal: fmt.Sprintf("lgtm.%s.svc.cluster.local:4317", stack.Cluster.Namespace),
+		}, {
+			Name:     schemeName(env["GRAFANA_URL"]),
+			Protocol: schemeName(env["GRAFANA_URL"]),
+			Host:     "grafana.localhost",
+			URL:      env["GRAFANA_URL"],
+			Internal: fmt.Sprintf("lgtm.%s.svc.cluster.local:3000", stack.Cluster.Namespace),
+		}}
+	}
+	return Service{
+		Name:        "lgtm",
+		DisplayName: "Grafana LGTM",
+		Enabled:     stack.LGTMEnabled(),
+		Ready:       ready,
+		Status:      state,
+		Message:     message,
+		Version:     version,
+		Workload:    "Deployment/lgtm",
+		Namespace:   stack.Cluster.Namespace,
+		Endpoints:   endpoints,
+		Env:         selectEnv(env, "OTEL_EXPORTER_OTLP_ENDPOINT", "GRAFANA_URL"),
+		Details:     details,
+		Pods:        pods,
 	}
 }
 

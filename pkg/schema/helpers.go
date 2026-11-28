@@ -70,6 +70,10 @@ func (s *Stack) enabledHostPorts() []hostPort {
 			values = append(values, hostPort{field: "cluster.ingress.https", port: s.IngressHTTPSPort()})
 		}
 	}
+	if s.LGTMEnabled() {
+		values = append(values, hostPort{field: "services.lgtm.ports.otlpHttp", port: s.Services.LGTM.Ports.OTLPHTTP})
+		values = append(values, hostPort{field: "services.lgtm.ports.otlpGrpc", port: s.Services.LGTM.Ports.OTLPGRPC})
+	}
 	if s.PostgresEnabled() {
 		values = append(values, hostPort{field: "services.postgres.ports.primary", port: s.PostgresPort()})
 		if s.PostgresReadReplicas() > 0 {

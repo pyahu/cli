@@ -39,6 +39,9 @@ const (
 	DefaultZitadelAdminUser    = "admin@pyahu.local"
 	DefaultZitadelPassword     = "Password1!"
 	DefaultZitadelMasterKey    = "MasterkeyNeedsToHave32Characters"
+	DefaultLGTMImage           = "grafana/otel-lgtm:0.41.1"
+	DefaultLGTMOTLPHTTPPort    = 4318
+	DefaultLGTMOTLPGRPCPort    = 4317
 	DefaultLocalStateDir       = ".pyahu/local"
 	DefaultLocalTLSSecretName  = "pyahu-local-tls"
 	DefaultLocalTLSCAConfigMap = "pyahu-local-ca"
@@ -113,6 +116,21 @@ type Services struct {
 	Kafka        *KafkaService        `json:"kafka,omitempty" yaml:"kafka,omitempty"`
 	KafkaConnect *KafkaConnectService `json:"kafkaConnect,omitempty" yaml:"kafkaConnect,omitempty"`
 	KafkaUI      *KafkaUIService      `json:"kafkaUI,omitempty" yaml:"kafkaUI,omitempty"`
+	LGTM         *LGTMService         `json:"lgtm,omitempty" yaml:"lgtm,omitempty"`
+}
+
+// LGTMService runs grafana/otel-lgtm: an OpenTelemetry collector with Tempo,
+// Loki, Prometheus and Grafana in one pod, for development only. Its data lives
+// in the pod.
+type LGTMService struct {
+	Enabled *bool     `json:"enabled,omitempty" yaml:"enabled,omitempty"`
+	Image   string    `json:"image,omitempty" yaml:"image,omitempty"`
+	Ports   LGTMPorts `json:"ports,omitempty" yaml:"ports,omitempty"`
+}
+
+type LGTMPorts struct {
+	OTLPHTTP int `json:"otlpHttp,omitempty" yaml:"otlpHttp,omitempty"`
+	OTLPGRPC int `json:"otlpGrpc,omitempty" yaml:"otlpGrpc,omitempty"`
 }
 
 type PostgresService struct {

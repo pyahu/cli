@@ -254,6 +254,13 @@ func (s *Stack) SetDefaults() {
 			}
 		}
 	}
+	if s.Services.LGTM != nil {
+		if s.Services.LGTM.Image == "" {
+			s.Services.LGTM.Image = DefaultLGTMImage
+		}
+		s.Services.LGTM.Ports.OTLPHTTP = defaultPort(s.Services.LGTM.Ports.OTLPHTTP, 0, DefaultLGTMOTLPHTTPPort)
+		s.Services.LGTM.Ports.OTLPGRPC = defaultPort(s.Services.LGTM.Ports.OTLPGRPC, 0, DefaultLGTMOTLPGRPCPort)
+	}
 	if s.Services.KafkaUI != nil {
 		s.Services.KafkaUI.Ports.HTTP = defaultPort(s.Services.KafkaUI.Ports.HTTP, s.Cluster.LegacyPorts.KafkaUI, DefaultKafkaUIPort)
 		if s.Services.KafkaUI.Image == "" {

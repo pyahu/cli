@@ -27,10 +27,10 @@ func TestBuildMapsServiceStateAndConnectionMetadata(t *testing.T) {
 	}}
 
 	services := Build(stack, statuses, true)
-	if len(services) != 7 {
-		t.Fatalf("Build returned %d services, want 7", len(services))
+	if len(services) != 8 {
+		t.Fatalf("Build returned %d services, want 8", len(services))
 	}
-	if got := serviceNames(services); !reflect.DeepEqual(got, []string{"postgres", "zitadel", "rabbitmq", "redis", "kafka", "kafka-connect", "kafka-ui"}) {
+	if got := serviceNames(services); !reflect.DeepEqual(got, []string{"postgres", "zitadel", "rabbitmq", "redis", "kafka", "kafka-connect", "kafka-ui", "lgtm"}) {
 		t.Fatalf("unexpected service order: %v", got)
 	}
 

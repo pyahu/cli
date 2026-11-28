@@ -129,6 +129,11 @@ func (c *Client) ApplyStack(ctx context.Context, stack *schema.Stack, stackDir s
 			return err
 		}
 	}
+	if stack.LGTMEnabled() {
+		if err := c.applyLGTM(ctx, stack); err != nil {
+			return err
+		}
+	}
 	return c.pruneObsoleteResources(ctx, stack)
 }
 
@@ -194,6 +199,11 @@ func (c *Client) WaitForStack(ctx context.Context, stack *schema.Stack) ([]strin
 		}
 		if err := c.reconcileKafkaConnectors(ctx, stack); err != nil {
 			return warnings, fmt.Errorf("reconcile kafka connect connectors: %w", err)
+		}
+	}
+	if stack.LGTMEnabled() {
+		if err := c.WaitForService(ctx, stack.Cluster.Namespace, "lgtm", 4*time.Minute); err != nil {
+			return warnings, fmt.Errorf("wait for lgtm: %w", err)
 		}
 	}
 	if stack.KafkaUIEnabled() {
@@ -288,6 +298,7 @@ func (c *Client) Status(ctx context.Context, stack *schema.Stack) ([]ServiceStat
 		{name: "kafka", enabled: stack.KafkaEnabled()},
 		{name: "kafka-connect", enabled: stack.KafkaConnectEnabled()},
 		{name: "kafka-ui", enabled: stack.KafkaUIEnabled()},
+		{name: "lgtm", enabled: stack.LGTMEnabled()},
 	}
 
 	statuses := make([]ServiceStatus, 0, len(services))

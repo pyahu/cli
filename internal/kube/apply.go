@@ -24,6 +24,8 @@ const (
 	nodePortRedis              = 30379
 	nodePortRabbitMQ           = 30672
 	nodePortRabbitMQManagement = 31672
+	nodePortOTLPHTTP           = 30318
+	nodePortOTLPGRPC           = 30317
 )
 
 func (c *Client) applyConfigMap(ctx context.Context, cm *corev1.ConfigMap) error {

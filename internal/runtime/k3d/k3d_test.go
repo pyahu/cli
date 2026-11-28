@@ -300,3 +300,28 @@ func TestRenderConfigPublishesIngressOnConfiguredPorts(t *testing.T) {
 		t.Fatalf("zitadel externalURL = %q, want %q", got, want)
 	}
 }
+
+func TestRenderConfigPublishesOTLPWhenLGTMEnabled(t *testing.T) {
+	stack := &schema.Stack{
+		Metadata: schema.Metadata{Name: "demo"},
+		Services: schema.Services{LGTM: &schema.LGTMService{Enabled: schema.Bool(true)}},
+	}
+	stack.SetDefaults()
+
+	data, err := RenderConfig(stack)
+	if err != nil {
+		t.Fatal(err)
+	}
+	config := string(data)
+	for _, want := range []string{"127.0.0.1:4318:30318", "127.0.0.1:4317:30317", "127.0.0.1:443:443"} {
+		if !strings.Contains(config, want) {
+			t.Fatalf("missing %s:\n%s", want, config)
+		}
+	}
+	if got := stack.ConnectionEnv()["OTEL_EXPORTER_OTLP_ENDPOINT"]; got != "http://localhost:4318" {
+		t.Fatalf("OTEL_EXPORTER_OTLP_ENDPOINT = %q", got)
+	}
+	if got := stack.LocalTLSDomains(); got[len(got)-1] != "grafana.localhost" {
+		t.Fatalf("LocalTLSDomains() = %v, want grafana.localhost", got)
+	}
+}

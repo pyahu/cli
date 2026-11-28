@@ -693,6 +693,35 @@ Connection output:
 
 - `KAFKA_UI_URL`
 
+### Grafana LGTM
+
+```yaml
+services:
+  lgtm:
+    enabled: true
+    image: grafana/otel-lgtm:0.41.1
+    ports:
+      otlpHttp: 4318
+      otlpGrpc: 4317
+```
+
+Defaults:
+
+- `enabled`: `true` when `services.lgtm` is present
+- `image`: `grafana/otel-lgtm:0.41.1`; a reference with a digest is accepted
+- `ports.otlpHttp`: `4318` and `ports.otlpGrpc`: `4317`, bound to `127.0.0.1`
+
+One pod runs the OpenTelemetry collector, Tempo, Loki, Prometheus and Grafana.
+An application on the host sends OTLP to `http://localhost:4318`; Grafana is
+served at `https://grafana.localhost` through Traefik (user `admin`, password
+`admin`). The image is built for development: its data lives in the pod and a
+restart starts empty.
+
+Connection output:
+
+- `OTEL_EXPORTER_OTLP_ENDPOINT`
+- `GRAFANA_URL`
+
 ## ConfigMaps
 
 ```yaml

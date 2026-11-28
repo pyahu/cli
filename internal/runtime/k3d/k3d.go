@@ -23,6 +23,8 @@ const (
 	nodePortKafkaConnect = 30083
 	nodePortRedis        = 30379
 	nodePortRabbitMQ     = 30672
+	nodePortOTLPHTTP     = 30318
+	nodePortOTLPGRPC     = 30317
 )
 
 func loopbackPort(hostPort, containerPort int) string {
@@ -244,6 +246,12 @@ func RenderConfig(stack *schema.Stack) ([]byte, error) {
 	}
 	if stack.RabbitMQEnabled() {
 		cfg.Ports = append(cfg.Ports, portMapping{Port: loopbackPort(stack.RabbitMQPort(), nodePortRabbitMQ), NodeFilters: []string{"server:0"}})
+	}
+	if stack.LGTMEnabled() {
+		cfg.Ports = append(cfg.Ports,
+			portMapping{Port: loopbackPort(stack.Services.LGTM.Ports.OTLPHTTP, nodePortOTLPHTTP), NodeFilters: []string{"server:0"}},
+			portMapping{Port: loopbackPort(stack.Services.LGTM.Ports.OTLPGRPC, nodePortOTLPGRPC), NodeFilters: []string{"server:0"}},
+		)
 	}
 	if stack.RedisEnabled() {
 		cfg.Ports = append(cfg.Ports, portMapping{Port: loopbackPort(stack.RedisPort(), nodePortRedis), NodeFilters: []string{"server:0"}})

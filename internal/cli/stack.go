@@ -63,7 +63,7 @@ func defaultDoctorStack() *schema.Stack {
 // validServiceNames lists the services `describe` and `logs` accept, in the order
 // they are shown to the user.
 func validServiceNames() []string {
-	return []string{"postgres", "zitadel", "rabbitmq", "redis", "kafka", "kafka-connect", "kafka-ui"}
+	return []string{"postgres", "zitadel", "rabbitmq", "redis", "kafka", "kafka-connect", "kafka-ui", "lgtm"}
 }
 
 func validService(service string) bool {

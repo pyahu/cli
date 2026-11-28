@@ -101,6 +101,7 @@ if you are unsure.
 | Kafka | Local event streaming with KRaft | `localhost:9092` |
 | Kafka Connect | Connectors, plugins and Debezium CDC | `http://localhost:8083` |
 | Kafka UI | Topics, consumers and connectors | `https://kafka-ui.localhost` |
+| Grafana LGTM (service key `lgtm`) | Traces, metrics and logs over OTLP, for development | `localhost:4318` · `https://grafana.localhost` |
 
 Enable only the services you need. ZITADEL requires PostgreSQL; Kafka Connect and Kafka UI require
 Kafka. A small stack can stay small:
