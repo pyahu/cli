@@ -266,3 +266,7 @@ func httpProbe(path string, port int, initialDelay int32, period int32) *corev1.
 func int32p(v int32) *int32 {
 	return &v
 }
+
+func boolp(v bool) *bool {
+	return &v
+}

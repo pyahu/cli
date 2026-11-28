@@ -28,6 +28,11 @@ func (c *Client) applyZitadel(ctx context.Context, stack *schema.Stack) error {
 	if err := c.applyService(ctx, zitadelService(namespace, serviceLabels, selector)); err != nil {
 		return err
 	}
+	// A changed pod template replaces the pod and its emptyDir: keep the PATs
+	// of the running one first.
+	if err := c.saveZitadelPATs(ctx, stack, 0); err != nil {
+		return err
+	}
 	if err := c.applyDeployment(ctx, zitadelDeployment(stack, serviceLabels, selector, external)); err != nil {
 		return err
 	}
@@ -84,6 +89,16 @@ func zitadelDeployment(stack *schema.Stack, serviceLabels map[string]string, sel
 				ObjectMeta: metav1.ObjectMeta{Labels: selector},
 				Spec: corev1.PodSpec{
 					InitContainers: []corev1.Container{{
+						// FirstInstance writes the PATs only once; a later pod gets them
+						// back from the Secret that CaptureZitadelPAT filled.
+						Name:    "restore-pats",
+						Image:   "busybox:1.37",
+						Command: []string{"sh", "-c", "for f in " + zitadelPATKey + " " + zitadelLoginClientPATKey + "; do if [ -s /pat-saved/$f ]; then cp /pat-saved/$f " + zitadelPATDir + "/$f; fi; done"},
+						VolumeMounts: []corev1.VolumeMount{
+							{Name: "pat-out", MountPath: zitadelPATDir},
+							{Name: "pat-saved", MountPath: "/pat-saved", ReadOnly: true},
+						},
+					}, {
 						Name:    "wait-postgres",
 						Image:   "postgres:" + stack.Services.Postgres.Version + "-alpine",
 						Command: []string{"sh", "-c", "until pg_isready -h postgres -U \"$POSTGRES_USER\"; do sleep 2; done"},
@@ -175,7 +190,10 @@ func zitadelDeployment(stack *schema.Stack, serviceLabels map[string]string, sel
 						},
 						VolumeMounts: []corev1.VolumeMount{{Name: "pat-out", MountPath: zitadelPATDir, ReadOnly: true}},
 					}},
-					Volumes: []corev1.Volume{{Name: "pat-out", VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{}}}},
+					Volumes: []corev1.Volume{
+						{Name: "pat-out", VolumeSource: corev1.VolumeSource{EmptyDir: &corev1.EmptyDirVolumeSource{}}},
+						{Name: "pat-saved", VolumeSource: corev1.VolumeSource{Secret: &corev1.SecretVolumeSource{SecretName: zitadelPATSecretName, Optional: boolp(true)}}},
+					},
 				},
 			},
 		},
@@ -185,8 +203,10 @@ func zitadelDeployment(stack *schema.Stack, serviceLabels map[string]string, sel
 const (
 	zitadelServiceAccountUser   = "pyahu-admin-sa"
 	zitadelPATDir               = "/pat-out"
-	zitadelPATPath              = "/pat-out/pat"
-	zitadelLoginClientPATPath   = "/pat-out/login-client.pat"
+	zitadelPATKey               = "pat"
+	zitadelLoginClientPATKey    = "login-client.pat"
+	zitadelPATPath              = zitadelPATDir + "/" + zitadelPATKey
+	zitadelLoginClientPATPath   = zitadelPATDir + "/" + zitadelLoginClientPATKey
 	zitadelSABootstrapContainer = "sa-bootstrap"
 	zitadelPATSecretName        = "iam-admin-pat"
 )

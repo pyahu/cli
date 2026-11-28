@@ -17,47 +17,71 @@ import (
 	"github.com/pyahu/cli/pkg/schema"
 )
 
-// CaptureZitadelPAT reads the FirstInstance service-account PAT that ZITADEL
-// wrote to the shared emptyDir and stores it in the iam-admin-pat Secret so
-// headless provisioning tools can authenticate to the management API. It is
-// idempotent: once the Secret holds a PAT the call is a no-op, which keeps the
-// credential durable across pod restarts (the emptyDir is lost, FirstInstance
-// does not re-run, but the Secret persists).
+// CaptureZitadelPAT stores the two PATs that ZITADEL's FirstInstance writes
+// to the shared emptyDir in the iam-admin-pat Secret: the service account's
+// ("pat"), for headless provisioning, and the login client's
+// ("login-client.pat"), which the Login V2 sidecar needs. FirstInstance runs
+// only once, so a new pod finds the emptyDir empty; the restore-pats init
+// container copies both files back from this Secret. It is idempotent: once
+// the Secret holds both PATs the call is a no-op.
 func (c *Client) CaptureZitadelPAT(ctx context.Context, stack *schema.Stack) error {
-	namespace := stack.Cluster.Namespace
+	return c.saveZitadelPATs(ctx, stack, 60*time.Second)
+}
 
+// saveZitadelPATs copies the PATs missing from the Secret out of a ready
+// ZITADEL pod, waiting up to timeout for them to appear. With a zero timeout
+// it makes one attempt and gives up quietly, for the call that runs before a
+// new pod template replaces the current pod.
+func (c *Client) saveZitadelPATs(ctx context.Context, stack *schema.Stack, timeout time.Duration) error {
+	namespace := stack.Cluster.Namespace
+	saved := map[string][]byte{}
 	if existing, err := c.clientset.CoreV1().Secrets(namespace).Get(ctx, zitadelPATSecretName, metav1.GetOptions{}); err == nil {
-		if len(existing.Data["pat"]) > 0 {
-			return nil
+		for key, value := range existing.Data {
+			saved[key] = value
 		}
 	} else if !apierrors.IsNotFound(err) {
 		return err
 	}
+	missing := func() []string {
+		var keys []string
+		for _, key := range []string{zitadelPATKey, zitadelLoginClientPATKey} {
+			if len(saved[key]) == 0 {
+				keys = append(keys, key)
+			}
+		}
+		return keys
+	}
+	if len(missing()) == 0 {
+		return nil
+	}
 
-	var pat string
-	err := wait.PollUntilContextTimeout(ctx, 2*time.Second, 60*time.Second, true, func(ctx context.Context) (bool, error) {
+	read := func(ctx context.Context) (bool, error) {
 		pod, err := c.zitadelPodName(ctx, namespace)
 		if err != nil {
 			return false, nil
 		}
-		out, err := c.execCapture(ctx, namespace, pod, zitadelSABootstrapContainer, []string{"cat", zitadelPATPath})
-		if err != nil {
-			return false, nil
+		for _, key := range missing() {
+			out, err := c.execCapture(ctx, namespace, pod, zitadelSABootstrapContainer, []string{"cat", zitadelPATDir + "/" + key})
+			if err != nil {
+				continue
+			}
+			if value := strings.TrimSpace(out); value != "" {
+				saved[key] = []byte(value)
+			}
 		}
-		out = strings.TrimSpace(out)
-		if out == "" {
-			return false, nil
+		return len(missing()) == 0, nil
+	}
+	if timeout == 0 {
+		if _, err := read(ctx); err != nil || len(saved) == 0 {
+			return err
 		}
-		pat = out
-		return true, nil
-	})
-	if err != nil {
-		return fmt.Errorf("read zitadel service-account PAT: %w", err)
+	} else if err := wait.PollUntilContextTimeout(ctx, 2*time.Second, timeout, true, read); err != nil {
+		return fmt.Errorf("read zitadel PATs (%s missing): %w", strings.Join(missing(), ", "), err)
 	}
 
 	secret := &corev1.Secret{
 		ObjectMeta: metav1.ObjectMeta{Name: zitadelPATSecretName, Namespace: namespace, Labels: baseLabels(stack, "zitadel")},
-		Data:       map[string][]byte{"pat": []byte(pat)},
+		Data:       saved,
 	}
 	return c.applySecret(ctx, secret)
 }

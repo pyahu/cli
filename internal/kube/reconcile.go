@@ -97,6 +97,7 @@ func desiredResourceInventory(stack *schema.Stack) (resourceInventory, error) {
 	if stack.ZitadelEnabled() {
 		desired.services["zitadel"] = struct{}{}
 		desired.deployments["zitadel"] = struct{}{}
+		desired.secrets[zitadelPATSecretName] = struct{}{}
 		addNames(desired.ingresses, "zitadel", "zitadel-login")
 	}
 	return desired, nil

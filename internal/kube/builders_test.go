@@ -527,6 +527,37 @@ func TestZitadelDeploymentProvisionsServiceAccountAndBootstrapSidecar(t *testing
 	}
 }
 
+func TestZitadelDeploymentRestoresPATsFromTheSecret(t *testing.T) {
+	stack := testPlatformStack()
+	deployment := zitadelDeployment(stack, map[string]string{}, map[string]string{"app.kubernetes.io/name": "zitadel"}, zitadelExternal{domain: "zitadel.localhost", port: "443", secure: true})
+	spec := deployment.Spec.Template.Spec
+
+	if len(spec.InitContainers) == 0 || spec.InitContainers[0].Name != "restore-pats" {
+		t.Fatalf("first init container = %#v, want restore-pats", spec.InitContainers)
+	}
+	restore := spec.InitContainers[0]
+	if !strings.Contains(restore.Command[2], "login-client.pat") || !strings.Contains(restore.Command[2], "/pat-out/") {
+		t.Fatalf("restore command = %q", restore.Command[2])
+	}
+	var saved *corev1.Volume
+	for i := range spec.Volumes {
+		if spec.Volumes[i].Name == "pat-saved" {
+			saved = &spec.Volumes[i]
+		}
+	}
+	if saved == nil || saved.Secret == nil || saved.Secret.SecretName != "iam-admin-pat" || saved.Secret.Optional == nil || !*saved.Secret.Optional {
+		t.Fatalf("pat-saved volume = %#v, want the optional iam-admin-pat Secret", saved)
+	}
+
+	desired, err := desiredResourceInventory(stack)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := desired.secrets["iam-admin-pat"]; !ok {
+		t.Fatal("iam-admin-pat is not in the desired inventory, so pruning deletes it")
+	}
+}
+
 func TestZitadelDeploymentMarksHTTPSExternalURLSecure(t *testing.T) {
 	stack := testPlatformStack()
 	deployment := zitadelDeployment(stack, map[string]string{}, map[string]string{"app.kubernetes.io/name": "zitadel"}, zitadelExternal{domain: "zitadel.localhost", port: "8443", secure: true})
