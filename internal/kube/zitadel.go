@@ -100,7 +100,7 @@ func zitadelDeployment(stack *schema.Stack, serviceLabels map[string]string, sel
 						},
 					}, {
 						Name:    "wait-postgres",
-						Image:   "postgres:" + stack.Services.Postgres.Version + "-alpine",
+						Image:   stack.PostgresImage(),
 						Command: []string{"sh", "-c", "until pg_isready -h postgres -U \"$POSTGRES_USER\"; do sleep 2; done"},
 						Env: []corev1.EnvVar{
 							{Name: "POSTGRES_USER", ValueFrom: secretRef("pyahu-local-credentials", "POSTGRES_USER")},

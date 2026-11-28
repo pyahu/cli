@@ -717,7 +717,10 @@ func (k fakeKube) ApplyConnectors(ctx context.Context, stack *schema.Stack, name
 	return nil
 }
 func (k fakeKube) CaptureZitadelPAT(ctx context.Context, stack *schema.Stack) error { return nil }
-func (k fakeKube) DeleteNamespace(ctx context.Context, namespace string) error      { return nil }
+func (k fakeKube) ReconcilePostgresDatabases(ctx context.Context, stack *schema.Stack, stackDir string) error {
+	return nil
+}
+func (k fakeKube) DeleteNamespace(ctx context.Context, namespace string) error { return nil }
 func (k fakeKube) Status(ctx context.Context, stack *schema.Stack) ([]kube.ServiceStatus, error) {
 	return k.statuses, nil
 }

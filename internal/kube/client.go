@@ -95,7 +95,7 @@ func (c *Client) ApplyStack(ctx context.Context, stack *schema.Stack, stackDir s
 		return err
 	}
 	if stack.PostgresEnabled() {
-		if err := c.applyPostgres(ctx, stack, stackDir); err != nil {
+		if err := c.applyPostgres(ctx, stack); err != nil {
 			return err
 		}
 	}

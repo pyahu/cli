@@ -71,6 +71,17 @@ func (s *Stack) HTTPIngressEnabled() bool {
 	return s.ZitadelEnabled() || s.KafkaUIEnabled() || s.RabbitMQManagementEnabled()
 }
 
+// PostgresImage is the image of every PostgreSQL container.
+func (s *Stack) PostgresImage() string {
+	if s.Services.Postgres == nil {
+		return ""
+	}
+	if s.Services.Postgres.Image != "" {
+		return s.Services.Postgres.Image
+	}
+	return "postgres:" + s.Services.Postgres.Version + "-alpine"
+}
+
 // IngressHTTPPort and IngressHTTPSPort are the host ports of the Traefik
 // entrypoints.
 func (s *Stack) IngressHTTPPort() int {

@@ -89,6 +89,29 @@ cluster:
 All host port mappings bind to the IPv4 loopback address (`127.0.0.1`) so the
 local services are not published on LAN or other external interfaces.
 
+## Databases and seeds
+
+Each entry under `services.postgres.databases` becomes a database. `pyahu up` creates the ones the server does
+not have yet, so a database you add later is created on the next `up` without touching the others.
+
+A `seed` runs once per database, in one transaction, right after the database is created. `seedVariables` are
+passed as psql variables, so a seed can be the same script production runs, with its secrets as variables:
+
+```yaml
+services:
+  postgres:
+    image: postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+    databases:
+      - name: orders
+        seed: db/roles.sql          # reads :'app_password' and :'migrator_password'
+        seedVariables:
+          app_password: local
+          migrator_password: local
+```
+
+If the seed fails, nothing of it stays and the next `up` runs it again. `image` takes a full reference, such as
+the one production runs; without it the CLI runs `postgres:<version>-alpine`.
+
 ## Apply or recreate?
 
 `pyahu up` reconciles the Kubernetes resources generated from the current

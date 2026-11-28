@@ -45,29 +45,16 @@ func TestPostgresInitScriptCreatesReplicationRole(t *testing.T) {
 	}
 }
 
-func TestPostgresInitScriptRunsSeedInTargetDatabase(t *testing.T) {
-	dir := t.TempDir()
-	seedPath := filepath.Join(dir, "seed.sql")
-	if err := os.WriteFile(seedPath, []byte("create table probe(id integer);\n"), 0o644); err != nil {
-		t.Fatal(err)
+func TestPostgresInitScriptCreatesTheSeedsTableAndLeavesSeedsToReconcile(t *testing.T) {
+	script := postgresInitScript([]schema.DatabaseConfig{{Name: "orders", Seed: "seed.sql"}}, "pyahu", "", "")
+	if !strings.Contains(script, "CREATE TABLE IF NOT EXISTS public.pyahu_seeds") {
+		t.Fatalf("script does not create the seeds table:\n%s", script)
 	}
-
-	script, err := postgresInitScriptWithSeeds([]schema.DatabaseConfig{{Name: "orders", Seed: "seed.sql"}}, "pyahu", "", "", dir)
-	if err != nil {
-		t.Fatal(err)
+	if !strings.Contains(script, `CREATE DATABASE "orders"`) {
+		t.Fatalf("script does not create the database:\n%s", script)
 	}
-	if !strings.Contains(script, `--dbname "orders"`) {
-		t.Fatalf("script does not run seed against target database:\n%s", script)
-	}
-	if !strings.Contains(script, "create table probe") {
-		t.Fatalf("script does not contain seed SQL:\n%s", script)
-	}
-}
-
-func TestPostgresInitScriptFailsWhenSeedIsMissing(t *testing.T) {
-	_, err := postgresInitScriptWithSeeds([]schema.DatabaseConfig{{Name: "orders", Seed: "missing.sql"}}, "pyahu", "", "", t.TempDir())
-	if err == nil {
-		t.Fatal("expected missing seed error")
+	if strings.Contains(script, "seed.sql") || strings.Contains(script, `--dbname "orders"`) {
+		t.Fatalf("script runs the seed; seeds belong to ReconcilePostgresDatabases:\n%s", script)
 	}
 }
 

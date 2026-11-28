@@ -97,6 +97,16 @@ func (a *app) newUpCmd() *cobra.Command {
 			}
 
 			var warnings []string
+			if !skipWait && stack.PostgresEnabled() {
+				if err := a.phase("Preparing PostgreSQL databases", func() (string, error) {
+					if err := client.ReconcilePostgresDatabases(ctx, stack, loaded.Dir); err != nil {
+						return "", serviceError(err.Error())
+					}
+					return "", nil
+				}); err != nil {
+					return err
+				}
+			}
 			if !skipWait {
 				if err := a.phase("Waiting for services to become ready", func() (string, error) {
 					collected, err := client.WaitForStack(ctx, stack)

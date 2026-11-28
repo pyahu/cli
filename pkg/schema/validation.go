@@ -93,6 +93,9 @@ func (s *Stack) Validate() error {
 				errs = append(errs, "services.postgres.replication.password is required when readReplicas is enabled")
 			}
 		}
+		if image := s.Services.Postgres.Image; image != "" && strings.ContainsAny(image, " \t") {
+			errs = append(errs, "services.postgres.image must be an image reference")
+		}
 		for i, db := range s.Services.Postgres.Databases {
 			if !dbNameRE.MatchString(db.Name) {
 				errs = append(errs, fmt.Sprintf("services.postgres.databases[%d].name must be a PostgreSQL identifier", i))
@@ -102,6 +105,14 @@ func (s *Stack) Validate() error {
 			}
 			if db.Seed != "" && filepath.IsAbs(db.Seed) {
 				errs = append(errs, fmt.Sprintf("services.postgres.databases[%d].seed must be relative to the stack file", i))
+			}
+			if len(db.SeedVariables) > 0 && db.Seed == "" {
+				errs = append(errs, fmt.Sprintf("services.postgres.databases[%d].seedVariables needs a seed", i))
+			}
+			for name := range db.SeedVariables {
+				if !dbNameRE.MatchString(name) {
+					errs = append(errs, fmt.Sprintf("services.postgres.databases[%d].seedVariables.%s must be a psql variable name", i, name))
+				}
 			}
 		}
 	}

@@ -3,8 +3,6 @@ package kube
 import (
 	"context"
 	"fmt"
-	"os"
-	"path/filepath"
 	"strings"
 
 	appsv1 "k8s.io/api/apps/v1"
@@ -16,7 +14,7 @@ import (
 	"github.com/pyahu/cli/pkg/schema"
 )
 
-func (c *Client) applyPostgres(ctx context.Context, stack *schema.Stack, stackDir string) error {
+func (c *Client) applyPostgres(ctx context.Context, stack *schema.Stack) error {
 	namespace := stack.Cluster.Namespace
 	primaryLabels := postgresLabels(stack, "postgres", "primary")
 	primarySelector := postgresSelector(stack, "primary")
@@ -29,10 +27,7 @@ func (c *Client) applyPostgres(ctx context.Context, stack *schema.Stack, stackDi
 		replicationPassword = stack.PostgresReplicationPassword()
 	}
 
-	initScript, err := postgresInitScriptWithSeeds(stack.Services.Postgres.Databases, stack.PostgresUser(), replicationUser, replicationPassword, stackDir)
-	if err != nil {
-		return err
-	}
+	initScript := postgresInitScript(stack.Services.Postgres.Databases, stack.PostgresUser(), replicationUser, replicationPassword)
 	if err := c.applyConfigMap(ctx, &corev1.ConfigMap{
 		ObjectMeta: metav1.ObjectMeta{Name: "postgres-init", Namespace: namespace, Labels: primaryLabels},
 		Data: map[string]string{
@@ -125,7 +120,7 @@ func postgresStatefulSet(stack *schema.Stack, serviceLabels map[string]string, s
 				Spec: corev1.PodSpec{
 					Containers: []corev1.Container{{
 						Name:  "postgres",
-						Image: "postgres:" + stack.Services.Postgres.Version + "-alpine",
+						Image: stack.PostgresImage(),
 						Args: []string{
 							"-c", "wal_level=logical",
 							"-c", "max_wal_senders=10",
@@ -192,7 +187,7 @@ func postgresReadStatefulSet(stack *schema.Stack, serviceLabels map[string]strin
 				Spec: corev1.PodSpec{
 					InitContainers: []corev1.Container{{
 						Name:    "basebackup",
-						Image:   "postgres:" + stack.Services.Postgres.Version + "-alpine",
+						Image:   stack.PostgresImage(),
 						Command: []string{"sh", "-ec"},
 						Args:    []string{postgresReplicaInitScript()},
 						Env: []corev1.EnvVar{
@@ -204,7 +199,7 @@ func postgresReadStatefulSet(stack *schema.Stack, serviceLabels map[string]strin
 					}},
 					Containers: []corev1.Container{{
 						Name:  "postgres",
-						Image: "postgres:" + stack.Services.Postgres.Version + "-alpine",
+						Image: stack.PostgresImage(),
 						Args: []string{
 							"-c", "hot_standby=on",
 							"-c", "hba_file=/etc/postgresql/pg_hba.conf",
@@ -257,12 +252,12 @@ func postgresReplicaInitScript() string {
 	}, "\n")
 }
 
+// postgresInitScript runs once, when the data volume is initialised: it
+// creates the replication role, the table that records seeded databases and
+// the databases (ZITADEL needs its own before it starts). Seeds run later, in
+// ReconcilePostgresDatabases, where they get their psql variables and run
+// again for a database that a failed seed left without its data.
 func postgresInitScript(databases []schema.DatabaseConfig, defaultOwner string, replicationUser string, replicationPassword string) string {
-	script, _ := postgresInitScriptWithSeeds(databases, defaultOwner, replicationUser, replicationPassword, "")
-	return script
-}
-
-func postgresInitScriptWithSeeds(databases []schema.DatabaseConfig, defaultOwner string, replicationUser string, replicationPassword string, stackDir string) (string, error) {
 	var builder strings.Builder
 	builder.WriteString("#!/bin/sh\nset -eu\n")
 	if replicationUser != "" {
@@ -271,7 +266,8 @@ func postgresInitScriptWithSeeds(databases []schema.DatabaseConfig, defaultOwner
 		_, _ = fmt.Fprintf(&builder, "DO $$\nBEGIN\n  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = %s) THEN\n    CREATE ROLE \"%s\" WITH REPLICATION LOGIN PASSWORD %s;\n  ELSE\n    ALTER ROLE \"%s\" WITH REPLICATION LOGIN PASSWORD %s;\n  END IF;\nEND\n$$;\n", postgresSQLLiteral(replicationUser), replicationUser, password, replicationUser, password)
 		builder.WriteString("SQL\n")
 	}
-	for i, db := range databases {
+	_, _ = fmt.Fprintf(&builder, "psql -v ON_ERROR_STOP=1 --username \"$POSTGRES_USER\" --dbname postgres -c '%s'\n", postgresSeedsTableSQL)
+	for _, db := range databases {
 		owner := db.Owner
 		if owner == "" {
 			owner = defaultOwner
@@ -280,24 +276,8 @@ func postgresInitScriptWithSeeds(databases []schema.DatabaseConfig, defaultOwner
 			_, _ = fmt.Fprintf(&builder, "psql -v ON_ERROR_STOP=1 --username \"$POSTGRES_USER\" --dbname postgres -tc \"SELECT 1 FROM pg_roles WHERE rolname = '%s'\" | grep -q 1 || psql -v ON_ERROR_STOP=1 --username \"$POSTGRES_USER\" --dbname postgres -c 'CREATE ROLE \"%s\";'\n", owner, owner)
 		}
 		_, _ = fmt.Fprintf(&builder, "psql -v ON_ERROR_STOP=1 --username \"$POSTGRES_USER\" --dbname postgres -tc \"SELECT 1 FROM pg_database WHERE datname = '%s'\" | grep -q 1 || psql -v ON_ERROR_STOP=1 --username \"$POSTGRES_USER\" --dbname postgres -c 'CREATE DATABASE \"%s\" OWNER \"%s\";'\n", db.Name, db.Name, owner)
-		if db.Seed != "" {
-			if stackDir == "" {
-				continue
-			}
-			content, err := os.ReadFile(filepath.Join(stackDir, db.Seed))
-			if err != nil {
-				return "", fmt.Errorf("read seed for database %s: %w", db.Name, err)
-			}
-			marker := fmt.Sprintf("PYAHU_SEED_%d", i)
-			_, _ = fmt.Fprintf(&builder, "psql -v ON_ERROR_STOP=1 --username \"$POSTGRES_USER\" --dbname \"%s\" <<'%s'\n", db.Name, marker)
-			builder.Write(content)
-			if !strings.HasSuffix(string(content), "\n") {
-				builder.WriteByte('\n')
-			}
-			builder.WriteString(marker + "\n")
-		}
 	}
-	return builder.String(), nil
+	return builder.String()
 }
 
 func postgresHBA(stack *schema.Stack) string {

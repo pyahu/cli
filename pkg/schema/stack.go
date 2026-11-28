@@ -116,7 +116,11 @@ type Services struct {
 }
 
 type PostgresService struct {
-	Enabled      *bool            `json:"enabled,omitempty" yaml:"enabled,omitempty"`
+	Enabled *bool `json:"enabled,omitempty" yaml:"enabled,omitempty"`
+	// Image is a full image reference, such as postgres:18.7@sha256:...; every
+	// PostgreSQL container uses it. Without it, Version picks
+	// postgres:<version>-alpine.
+	Image        string           `json:"image,omitempty" yaml:"image,omitempty"`
 	Version      string           `json:"version,omitempty" yaml:"version,omitempty"`
 	Ports        PostgresPorts    `json:"ports,omitempty" yaml:"ports,omitempty"`
 	Auth         AuthConfig       `json:"auth,omitempty" yaml:"auth,omitempty"`
@@ -140,7 +144,10 @@ type AuthConfig struct {
 type DatabaseConfig struct {
 	Name  string `json:"name" yaml:"name"`
 	Owner string `json:"owner,omitempty" yaml:"owner,omitempty"`
-	Seed  string `json:"seed,omitempty" yaml:"seed,omitempty"`
+	// Seed runs once, in one transaction, right after the database is created.
+	Seed string `json:"seed,omitempty" yaml:"seed,omitempty"`
+	// SeedVariables are passed to the seed as psql variables (psql -v).
+	SeedVariables map[string]string `json:"seedVariables,omitempty" yaml:"seedVariables,omitempty"`
 }
 
 type ZitadelService struct {

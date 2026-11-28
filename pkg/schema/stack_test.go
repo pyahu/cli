@@ -2,6 +2,7 @@ package schema
 
 import (
 	"net/url"
+	"strings"
 	"testing"
 )
 
@@ -119,5 +120,40 @@ func TestLocalTLSDomainsNameEveryIngressHost(t *testing.T) {
 	}
 	if errs := stack.Validate(); errs != nil {
 		t.Fatalf("Validate() = %v", errs)
+	}
+}
+
+func TestPostgresImageReplacesTheAlpineDefault(t *testing.T) {
+	stack := &Stack{Metadata: Metadata{Name: "demo"}, Services: Services{Postgres: &PostgresService{Enabled: Bool(true)}}}
+	stack.SetDefaults()
+	if got, want := stack.PostgresImage(), "postgres:"+DefaultPostgresVersion+"-alpine"; got != want {
+		t.Fatalf("PostgresImage() = %q, want %q", got, want)
+	}
+	stack.Services.Postgres.Image = "postgres:18.7@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328"
+	if got := stack.PostgresImage(); got != stack.Services.Postgres.Image {
+		t.Fatalf("PostgresImage() = %q, want the configured image", got)
+	}
+}
+
+func TestSeedVariablesNeedASeedAndPsqlNames(t *testing.T) {
+	stack := &Stack{
+		Metadata: Metadata{Name: "demo"},
+		Services: Services{Postgres: &PostgresService{
+			Enabled: Bool(true),
+			Databases: []DatabaseConfig{
+				{Name: "orders", SeedVariables: map[string]string{"app_password": "local"}},
+				{Name: "billing", Seed: "db/roles.sql", SeedVariables: map[string]string{"bad-name": "x"}},
+			},
+		}},
+	}
+	stack.SetDefaults()
+	err := stack.Validate()
+	if err == nil {
+		t.Fatal("Validate() = nil, want errors")
+	}
+	for _, want := range []string{"databases[0].seedVariables needs a seed", "databases[1].seedVariables.bad-name must be a psql variable name"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Fatalf("Validate() = %v, want %q", err, want)
+		}
 	}
 }

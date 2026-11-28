@@ -80,6 +80,7 @@ services:
   postgres:
     enabled: true
     version: "18.4"
+    # image: postgres:18.7@sha256:...   # instead of version
     ports:
       primary: 5432
       read: 5433
@@ -307,12 +308,20 @@ services:
       - name: app
         owner: pyahu
         seed: ./seeds/app.sql
+        seedVariables:
+          app_password: local
 ```
 
 Defaults:
 
 - `enabled`: `true` when `services.postgres` is present
-- `version`: Pyahu default PostgreSQL stable version
+- `version`: Pyahu default PostgreSQL stable version, run as
+  `postgres:<version>-alpine`
+- `image`: unset; a full image reference with tag and digest, such as the one
+  production runs, replaces `postgres:<version>-alpine` in every PostgreSQL
+  container (primary, replicas and the init containers that wait for it).
+  Changing it on an existing volume changes the C library under the data when
+  it switches between Alpine and Debian; text indexes may need `REINDEX`
 - `ports.primary`: `5432`
 - `ports.read`: `5433` when read replicas are enabled
 - `auth.username`: `pyahu`
@@ -329,9 +338,16 @@ When `readReplicas` is greater than zero, Pyahu creates a separate
 point only to the primary. `postgres-read` exposes read-only hot standby
 replicas locally through `services.postgres.ports.read`, default `5433`.
 
-`databases[].seed` runs through the official PostgreSQL container init flow and
-therefore only executes when the database volume is initialized for the first
-time.
+Every `pyahu up` creates the databases the server does not have yet, so a
+database added to the file later is created without touching the others.
+`databases[].seed` runs once per database, in one transaction
+(`psql --single-transaction`), with each `seedVariables` entry passed as a psql
+variable (`psql -v name=value`, read in SQL as `:'name'`). The table
+`public.pyahu_seeds` of the `postgres` database records the databases whose seed
+committed: a second `up` runs nothing, and a seed that failed rolled back and
+runs again on the next `up`. A seed therefore can be the script production runs,
+with its secrets passed as variables. Seeds need the readiness wait: `up
+--skip-wait` does not run them.
 
 Connection output:
 
