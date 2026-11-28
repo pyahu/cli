@@ -9,6 +9,8 @@ Start here:
 - [V1 stack file schema](stack-file-v1alpha1.md)
 - [V1 implementation plan](implementation-plan-v1.md)
 - [Redis service, Kafka Connect plugins, and deferred connectors](redis-and-connect-plugins-v1.md) (v0.6.x)
+- [The stack an application runs against locally](application-stack-v1.md) (v0.13 to v0.16): ZITADEL
+  projects, apps and users, reconciled databases, Grafana LGTM and the trust files
 
 The v1 scope is intentionally narrow: a local k3d cluster that provisions the
 base infrastructure services developers need to start building on Pyahu:
