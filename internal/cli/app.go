@@ -78,6 +78,7 @@ type localKube interface {
 	CaptureZitadelPAT(ctx context.Context, stack *schema.Stack) error
 	ReconcilePostgresDatabases(ctx context.Context, stack *schema.Stack, stackDir string) error
 	ProvisionZitadel(ctx context.Context, stack *schema.Stack) (map[string]kube.ZitadelAppCredentials, error)
+	ZitadelToken(ctx context.Context, stack *schema.Stack, app string, user schema.ZitadelUser) (string, error)
 	DeleteNamespace(ctx context.Context, namespace string) error
 	Status(ctx context.Context, stack *schema.Stack) ([]kube.ServiceStatus, error)
 	Logs(ctx context.Context, namespace string, service string, follow bool, tail int64) (io.ReadCloser, error)

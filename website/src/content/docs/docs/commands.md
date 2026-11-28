@@ -245,6 +245,22 @@ The variables cover each enabled service, for example `POSTGRES_URL`,
 `RABBITMQ_URL`, `REDIS_URL`, `KAFKA_BOOTSTRAP_SERVERS`, `KAFKA_CONNECT_URL`,
 `ZITADEL_ISSUER`.
 
+### `pyahu token`
+
+Signs a user of `services.zitadel.users` in to an app of `services.zitadel.projects`, without a browser, and
+prints the access token alone on stdout. The token is the JWT the app's frontend would get, so a service
+accepts it the same way.
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--app` | the only app | App to sign in to. |
+| `--user` | the only user | User to sign in as. |
+
+```bash
+curl -H "Authorization: Bearer $(pyahu token)" http://localhost:8080/api/ping
+grpcurl -H "authorization: Bearer $(pyahu token --app shop-web --user developer)" localhost:9090 list
+```
+
 ### `pyahu kubeconfig`
 
 Prints the path of the local cluster's kubeconfig.

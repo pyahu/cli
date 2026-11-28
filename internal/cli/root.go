@@ -39,6 +39,7 @@ func (a *app) newRootCmd() *cobra.Command {
 	root.AddCommand(a.newBackupCmd())
 	root.AddCommand(a.newRestoreCmd())
 	root.AddCommand(a.newConnectorsCmd())
+	root.AddCommand(a.newTokenCmd())
 	root.AddCommand(a.newKubeconfigCmd())
 	root.AddCommand(a.newLoginCmd())
 	root.AddCommand(a.newLogoutCmd())

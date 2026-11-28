@@ -720,6 +720,9 @@ func (k fakeKube) CaptureZitadelPAT(ctx context.Context, stack *schema.Stack) er
 func (k fakeKube) ReconcilePostgresDatabases(ctx context.Context, stack *schema.Stack, stackDir string) error {
 	return nil
 }
+func (k fakeKube) ZitadelToken(ctx context.Context, stack *schema.Stack, app string, user schema.ZitadelUser) (string, error) {
+	return "token-for-" + user.Username + "-in-" + app, nil
+}
 func (k fakeKube) ProvisionZitadel(ctx context.Context, stack *schema.Stack) (map[string]kube.ZitadelAppCredentials, error) {
 	return map[string]kube.ZitadelAppCredentials{}, nil
 }

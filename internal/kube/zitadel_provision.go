@@ -329,3 +329,113 @@ func (a *zitadelAPI) ensureUser(ctx context.Context, orgID string, user schema.Z
 	}
 	return a.call(ctx, http.MethodPost, "/v2/users/"+url.PathEscape(user.Username)+"/password", map[string]any{"newPassword": password}, nil)
 }
+
+// ZitadelToken signs a user of the stack file in to an app without a browser,
+// the way ZITADEL's Login V2 does: it starts the authorization code flow,
+// checks the user's password in a session with the login client's PAT,
+// finalises the auth request and exchanges the code with the app's client
+// secret. It returns the access token, a JWT a service accepts as it accepts
+// the frontend's.
+func (c *Client) ZitadelToken(ctx context.Context, stack *schema.Stack, appName string, user schema.ZitadelUser) (string, error) {
+	var app *schema.ZitadelApp
+	for _, project := range stack.Services.Zitadel.Projects {
+		for i := range project.Apps {
+			if project.Apps[i].Name == appName {
+				app = &project.Apps[i]
+			}
+		}
+	}
+	if app == nil {
+		return "", fmt.Errorf("app %q is not declared under services.zitadel.projects", appName)
+	}
+	namespace := stack.Cluster.Namespace
+	pats, err := c.clientset.CoreV1().Secrets(namespace).Get(ctx, zitadelPATSecretName, metav1.GetOptions{})
+	if err != nil {
+		return "", fmt.Errorf("read the ZITADEL login client PAT: %w", err)
+	}
+	apps, err := c.clientset.CoreV1().Secrets(namespace).Get(ctx, zitadelAppsSecretName, metav1.GetOptions{})
+	if err != nil {
+		return "", fmt.Errorf("read the credentials of %s (run pyahu up): %w", appName, err)
+	}
+	clientID, secret := string(apps.Data[appName+".clientId"]), string(apps.Data[appName+".clientSecret"])
+	if clientID == "" || secret == "" {
+		return "", fmt.Errorf("no credentials for %s yet; run pyahu up", appName)
+	}
+	api, err := newZitadelAPI(stack, strings.TrimSpace(string(pats.Data[zitadelLoginClientPATKey])))
+	if err != nil {
+		return "", err
+	}
+	redirect := app.RedirectURIs[0]
+
+	authorize := api.base + "/oauth/v2/authorize?" + url.Values{
+		"client_id":     {clientID},
+		"redirect_uri":  {redirect},
+		"response_type": {"code"},
+		"scope":         {"openid profile email"},
+	}.Encode()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, authorize, nil)
+	if err != nil {
+		return "", err
+	}
+	noRedirect := *api.client
+	noRedirect.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	resp, err := noRedirect.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("start the authorization: %w", err)
+	}
+	_ = resp.Body.Close()
+	location, err := url.Parse(resp.Header.Get("Location"))
+	if err != nil || location.Query().Get("authRequest") == "" {
+		return "", fmt.Errorf("ZITADEL did not start a login (status %d)", resp.StatusCode)
+	}
+	authRequest := location.Query().Get("authRequest")
+
+	var session struct {
+		SessionID    string `json:"sessionId"`
+		SessionToken string `json:"sessionToken"`
+	}
+	if err := api.call(ctx, http.MethodPost, "/v2/sessions", map[string]any{
+		"checks": map[string]any{
+			"user":     map[string]any{"loginName": user.Username},
+			"password": map[string]any{"password": user.Password},
+		},
+	}, &session); err != nil {
+		return "", fmt.Errorf("sign in as %s: %w", user.Username, err)
+	}
+	var callback struct {
+		CallbackURL string `json:"callbackUrl"`
+	}
+	if err := api.call(ctx, http.MethodPost, "/v2/oidc/auth_requests/"+url.PathEscape(authRequest), map[string]any{
+		"session": map[string]any{"sessionId": session.SessionID, "sessionToken": session.SessionToken},
+	}, &callback); err != nil {
+		return "", err
+	}
+	back, err := url.Parse(callback.CallbackURL)
+	if err != nil || back.Query().Get("code") == "" {
+		return "", errors.New("ZITADEL returned no authorization code")
+	}
+
+	form := url.Values{"grant_type": {"authorization_code"}, "code": {back.Query().Get("code")}, "redirect_uri": {redirect}}
+	tokenReq, err := http.NewRequestWithContext(ctx, http.MethodPost, api.base+"/oauth/v2/token", strings.NewReader(form.Encode()))
+	if err != nil {
+		return "", err
+	}
+	tokenReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	tokenReq.SetBasicAuth(url.QueryEscape(clientID), url.QueryEscape(secret))
+	tokenResp, err := api.client.Do(tokenReq)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = tokenResp.Body.Close() }()
+	var token struct {
+		AccessToken string `json:"access_token"`
+		Error       string `json:"error_description"`
+	}
+	if err := json.NewDecoder(io.LimitReader(tokenResp.Body, 1<<20)).Decode(&token); err != nil {
+		return "", err
+	}
+	if token.AccessToken == "" {
+		return "", fmt.Errorf("token exchange failed: %s", token.Error)
+	}
+	return token.AccessToken, nil
+}
