@@ -9,6 +9,8 @@ import (
 )
 
 func TestEnsureCreatesLocalCAAndWildcardCertificate(t *testing.T) {
+	// os.UserConfigDir reads HOME on macOS and XDG_CONFIG_HOME on Linux.
+	t.Setenv("HOME", t.TempDir())
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	stackDir := t.TempDir()
 
@@ -46,6 +48,8 @@ func TestEnsureCreatesLocalCAAndWildcardCertificate(t *testing.T) {
 }
 
 func TestEnsureIsIdempotent(t *testing.T) {
+	// os.UserConfigDir reads HOME on macOS and XDG_CONFIG_HOME on Linux.
+	t.Setenv("HOME", t.TempDir())
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	stackDir := t.TempDir()
 
@@ -67,6 +71,8 @@ func TestEnsureIsIdempotent(t *testing.T) {
 }
 
 func TestRotateReplacesLocalCA(t *testing.T) {
+	// os.UserConfigDir reads HOME on macOS and XDG_CONFIG_HOME on Linux.
+	t.Setenv("HOME", t.TempDir())
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	stackDir := t.TempDir()
 

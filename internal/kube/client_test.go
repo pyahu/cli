@@ -78,6 +78,8 @@ func TestWaitForServicePreservesLastTransientError(t *testing.T) {
 }
 
 func TestApplyLocalTLSCreatesSecretAndCAConfigMap(t *testing.T) {
+	// os.UserConfigDir reads HOME on macOS and XDG_CONFIG_HOME on Linux.
+	t.Setenv("HOME", t.TempDir())
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	stackDir := t.TempDir()
 	stack := &schema.Stack{
