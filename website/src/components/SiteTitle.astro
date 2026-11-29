@@ -1,0 +1,38 @@
+---
+// The Pyahu mark goes to pyahu.io, the project's name to this site's home, as on every Pyahu Community site.
+import mark from "../assets/pyahu-logo.svg";
+const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
+---
+
+<span class="site-title sl-flex">
+  <a class="pyahu-home" href="https://pyahu.io" aria-label="Pyahu Community">
+    <img src={mark.src} width={mark.width} height={mark.height} alt="" />
+  </a>
+  <a class="project-home" href={siteTitleHref} translate="no">{siteTitle}</a>
+</span>
+
+<style>
+  .site-title {
+    align-items: center;
+    gap: var(--sl-nav-gap);
+    font-size: var(--sl-text-h4);
+    font-weight: 600;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  a {
+    color: var(--sl-color-text-accent);
+    text-decoration: none;
+  }
+  .pyahu-home {
+    display: flex;
+    flex-shrink: 0;
+  }
+  .project-home {
+    overflow: hidden;
+  }
+  img {
+    height: calc(var(--sl-nav-height) - 2 * var(--sl-nav-pad-y));
+    width: auto;
+  }
+</style>

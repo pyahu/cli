@@ -28,12 +28,12 @@ const nav: Array<{ href: string; label: string; external?: boolean; icon?: "gith
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header container" id="top">
-      <a class="brand" href={home} aria-label="Pyahu CLI"><img src="/logo.svg" alt="" width="34" height="34" /><span>pyahu<span class="brand-divider">/</span><span class="brand-product">cli</span></span></a>
+      <span class="brand"><a href="https://pyahu.io" tabindex="-1" aria-hidden="true"><img src="/logo.svg" alt="" width="34" height="34" /></a><span><a href="https://pyahu.io" aria-label="Pyahu Community">pyahu</a><span class="brand-divider">/</span><a class="brand-product" href={home} aria-label="Pyahu CLI">cli</a></span></span>
       <nav class="desktop-nav" aria-label="Pyahu CLI">{nav.map(n => <a href={n.href} target={n.external ? "_blank" : undefined} rel={n.external ? "noreferrer" : undefined}>{n.icon && <Icon name={n.icon} size={16} />}{n.label}</a>)}</nav>
       <div class="header-actions"><a class="nav-cta" href="#install">{t.nav.install}<Icon name="arrow" size={16} /></a>
       <details class="mobile-menu"><summary>{t.nav.menu}</summary><nav aria-label={t.nav.menu}>{nav.map(n => <a href={n.href} target={n.external ? "_blank" : undefined} rel={n.external ? "noreferrer" : undefined}>{n.icon && <Icon name={n.icon} size={16} />}{n.label}</a>)}<a href="#install">{t.nav.install}</a></nav></details></div>
     </header>
     <main id="main"><slot /></main>
-    <footer class="site-footer container"><div class="footer-inner"><div class="footer-brand"><a class="brand" href={home}><img src="/logo.svg" alt="" width="28" height="28" />pyahu<span class="brand-product">cli</span></a><p>{t.footer.tagline}</p></div><nav class="footer-links" aria-label={t.footer.docs}><a href={docs}>{t.footer.docs}</a><a href={`${docs}/installation`}>{t.footer.install}</a><a href="https://github.com/pyahu/cli">{t.footer.github}<Icon name="arrow" size={15} /></a><a href={platform}>Pyahu<Icon name="arrow" size={15} /></a></nav></div><p class="footer-legal">© {new Date().getFullYear()} Pyahu · Community</p></footer>
+    <footer class="site-footer container"><div class="footer-inner"><div class="footer-brand"><span class="brand"><a href="https://pyahu.io" tabindex="-1" aria-hidden="true"><img src="/logo.svg" alt="" width="28" height="28" /></a><a href="https://pyahu.io">pyahu</a><a class="brand-product" href={home}>cli</a></span><p>{t.footer.tagline}</p></div><nav class="footer-links" aria-label={t.footer.docs}><a href={docs}>{t.footer.docs}</a><a href={`${docs}/installation`}>{t.footer.install}</a><a href="https://github.com/pyahu/cli">{t.footer.github}<Icon name="arrow" size={15} /></a><a href={platform}>Pyahu<Icon name="arrow" size={15} /></a></nav></div><p class="footer-legal">© {new Date().getFullYear()} Pyahu · Community</p></footer>
   </body>
 </html>

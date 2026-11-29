@@ -47,6 +47,7 @@ export default defineConfig({
         replacesTitle: false
       },
       locales: { root: { label: "English", lang: "en" } },
+      components: { SiteTitle: "./src/components/SiteTitle.astro" },
       customCss: ["./src/styles/starlight.css"],
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/pyahu/cli" }],
       // Each docs page names its Markdown copy in the head.
