@@ -48,6 +48,22 @@ pyahu init --preset minimal --force
 pyahu init --preset platform -f infra/pyahu.yaml
 ```
 
+### `pyahu validate`
+
+Loads the stack file the way every other command does, the global config first and then the project's
+`pyahu.yaml`, and checks it: unknown fields, required fields, names, ports and references. It starts nothing and
+needs no cluster, so run it after every change to the stack file, in CI or from a coding agent. It exits `0` when
+the stack is valid and `2` when it is not; with `--output json` stdout carries `valid`, the files loaded, the
+stack's name and its services, or every error.
+
+```bash
+pyahu validate
+pyahu validate --no-global-config -o json
+pyahu validate -f infra/pyahu.yaml
+```
+
+Valkey is the service named `redis` in the stack file; `pyahu validate` says so when it finds a `valkey` key.
+
 ### `pyahu up`
 
 Creates the k3d cluster when needed and reconciles the Kubernetes resources. It is **idempotent**:
@@ -464,6 +480,7 @@ pyahu completion fish > ~/.config/fish/completions/pyahu.fish
 Almost all read commands support `--output json`:
 
 ```bash
+pyahu validate --output json
 pyahu doctor --output json
 pyahu status --output json
 pyahu services --output json
@@ -583,6 +600,7 @@ there the message already carries both ways out (`sudo`, or reinstall into `~/.l
 
 ```bash
 pyahu init --preset platform
+pyahu validate
 pyahu doctor
 pyahu up
 pyahu certs trust

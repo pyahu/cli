@@ -36,6 +36,7 @@ func (a *app) newRootCmd() *cobra.Command {
 	root.PersistentFlags().BoolVar(&a.opts.noGlobalConfig, "no-global-config", false, "ignore the global config and load the project stack file alone (or set "+config.NoGlobalConfigEnv+"=1)")
 
 	root.AddCommand(a.newInitCmd())
+	root.AddCommand(a.newValidateCmd())
 	root.AddCommand(a.newCertsCmd())
 	root.AddCommand(a.newDoctorCmd())
 	root.AddCommand(a.newUpCmd())
