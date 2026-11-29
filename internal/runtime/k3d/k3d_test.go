@@ -325,3 +325,73 @@ func TestRenderConfigPublishesOTLPWhenLGTMEnabled(t *testing.T) {
 		t.Fatalf("LocalTLSDomains() = %v, want grafana.localhost", got)
 	}
 }
+
+func TestRenderConfigCreatesTheRegistryAndItsMirror(t *testing.T) {
+	stack := &schema.Stack{
+		Metadata: schema.Metadata{Name: "orders"},
+		Cluster:  schema.ClusterConfig{Registry: schema.RegistryConfig{Enabled: schema.Bool(true)}},
+		Services: schema.Services{LGTM: &schema.LGTMService{Enabled: schema.Bool(true)}},
+	}
+	stack.SetDefaults()
+
+	data, err := RenderConfig(stack)
+	if err != nil {
+		t.Fatal(err)
+	}
+	config := string(data)
+	for _, want := range []string{
+		"name: orders-registry",
+		"host: 127.0.0.1",
+		`hostPort: "5111"`,
+		`"localhost:5111":`,
+		"http://orders-registry:5000",
+	} {
+		if !strings.Contains(config, want) {
+			t.Fatalf("missing %q:\n%s", want, config)
+		}
+	}
+}
+
+func TestRenderConfigHasNoRegistryByDefault(t *testing.T) {
+	stack := &schema.Stack{
+		Metadata: schema.Metadata{Name: "orders"},
+		Services: schema.Services{LGTM: &schema.LGTMService{Enabled: schema.Bool(true)}},
+	}
+	stack.SetDefaults()
+
+	data, err := RenderConfig(stack)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "registries:") {
+		t.Fatalf("unexpected registry:\n%s", data)
+	}
+}
+
+func TestConfigurationDriftDetectsANewRegistry(t *testing.T) {
+	stack := &schema.Stack{
+		Metadata: schema.Metadata{Name: "orders"},
+		Services: schema.Services{LGTM: &schema.LGTMService{Enabled: schema.Bool(true)}},
+	}
+	stack.SetDefaults()
+	existing, err := RenderConfig(stack)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "k3d.yaml")
+	if err := os.WriteFile(path, existing, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	stack.Cluster.Registry.Enabled = schema.Bool(true)
+	desired, err := RenderConfig(stack)
+	if err != nil {
+		t.Fatal(err)
+	}
+	drift, err := configurationDrift(path, desired)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(drift) != 1 || drift[0] != "image registry changed" {
+		t.Fatalf("drift = %v", drift)
+	}
+}

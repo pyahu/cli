@@ -91,6 +91,9 @@ func (c *Client) ApplyStack(ctx context.Context, stack *schema.Stack, stackDir s
 	if err := c.applyUserSecrets(ctx, stack, stackDir); err != nil {
 		return err
 	}
+	if err := c.applyClusterDNS(ctx, stack); err != nil {
+		return err
+	}
 	if err := c.applyLocalTLS(ctx, stack, stackDir); err != nil {
 		return err
 	}

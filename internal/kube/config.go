@@ -98,6 +98,8 @@ func (c *Client) applyUserSecrets(ctx context.Context, stack *schema.Stack, stac
 					return fmt.Errorf("read secrets.%s.stringData.%s: %w", name, key, err)
 				}
 				data[key] = string(content)
+			case value.Value != "":
+				data[key] = value.Value
 			}
 		}
 		secret := &corev1.Secret{

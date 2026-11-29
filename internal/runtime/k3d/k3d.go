@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"strings"
 
 	"github.com/pyahu/cli/pkg/schema"
@@ -171,6 +172,9 @@ func configurationDrift(existingConfigPath string, desiredData []byte) ([]string
 	if !reflect.DeepEqual(existing.Volumes, desired.Volumes) {
 		drift = append(drift, "persistent volume mapping changed")
 	}
+	if !reflect.DeepEqual(existing.Registries, desired.Registries) {
+		drift = append(drift, "image registry changed")
+	}
 
 	existingPorts := map[string]portMapping{}
 	for _, port := range existing.Ports {
@@ -183,6 +187,12 @@ func configurationDrift(existingConfigPath string, desiredData []byte) ([]string
 		}
 	}
 	return drift, nil
+}
+
+// RegistryName is the registry's container, which the nodes reach on the
+// cluster network.
+func RegistryName(clusterName string) string {
+	return clusterName + "-registry"
 }
 
 func ConfigPath(stackDir string) string {
@@ -257,6 +267,18 @@ func RenderConfig(stack *schema.Stack) ([]byte, error) {
 		cfg.Ports = append(cfg.Ports, portMapping{Port: loopbackPort(stack.RedisPort(), nodePortRedis), NodeFilters: []string{"server:0"}})
 	}
 
+	// The registry runs next to the cluster on 127.0.0.1:<port>. The host pushes
+	// to localhost:<port>/<image>, and the nodes pull the same name through a
+	// mirror to the registry's container on the cluster network, so manifests
+	// name one image for both.
+	if stack.RegistryEnabled() {
+		name := RegistryName(stack.Cluster.Name)
+		cfg.Registries = &registries{
+			Create: registryCreate{Name: name, Host: "127.0.0.1", HostPort: strconv.Itoa(stack.RegistryPort())},
+			Config: fmt.Sprintf("mirrors:\n  %q:\n    endpoint:\n      - http://%s:5000\n", stack.RegistryHost(), name),
+		}
+	}
+
 	cfg.Volumes = append(cfg.Volumes, volumeMapping{
 		Volume:      StorageDir(stack.Cluster.Name) + ":/var/lib/rancher/k3s/storage",
 		NodeFilters: []string{"server:*"},
@@ -298,7 +320,19 @@ type simpleConfig struct {
 	Ports      []portMapping   `yaml:"ports,omitempty"`
 	Volumes    []volumeMapping `yaml:"volumes,omitempty"`
 	Network    string          `yaml:"network,omitempty"`
+	Registries *registries     `yaml:"registries,omitempty"`
 	Options    options         `yaml:"options"`
+}
+
+type registries struct {
+	Create registryCreate `yaml:"create"`
+	Config string         `yaml:"config"`
+}
+
+type registryCreate struct {
+	Name     string `yaml:"name"`
+	Host     string `yaml:"host"`
+	HostPort string `yaml:"hostPort"`
 }
 
 type metadata struct {

@@ -42,34 +42,9 @@ func WriteTrust(stackDir string, caPEM []byte) (TrustPaths, error) {
 	if err != nil {
 		return TrustPaths{}, err
 	}
-	block, _ := pem.Decode(caPEM)
-	if block == nil {
-		return TrustPaths{}, errors.New("local CA is not PEM")
-	}
-	ca, err := x509.ParseCertificate(block.Bytes)
+	bundlePEM, store, err := TrustFiles(caPEM)
 	if err != nil {
-		return TrustPaths{}, fmt.Errorf("parse local CA: %w", err)
-	}
-
-	certs := []*x509.Certificate{ca}
-	var pemData bytes.Buffer
-	pemData.Write(caPEM)
-	for root := range bundle.Roots() {
-		if root.Constraint != nil {
-			continue
-		}
-		cert, err := x509.ParseCertificate(root.Certificate)
-		if err != nil {
-			continue
-		}
-		certs = append(certs, cert)
-		if err := pem.Encode(&pemData, &pem.Block{Type: "CERTIFICATE", Bytes: root.Certificate}); err != nil {
-			return TrustPaths{}, err
-		}
-	}
-	store, err := pkcs12.Modern.EncodeTrustStore(certs, TrustStorePassword)
-	if err != nil {
-		return TrustPaths{}, fmt.Errorf("encode trust store: %w", err)
+		return TrustPaths{}, err
 	}
 
 	out := TrustPaths{
@@ -85,13 +60,48 @@ func WriteTrust(stackDir string, caPEM []byte) (TrustPaths, error) {
 	if err := os.MkdirAll(paths.ProjectDir, 0o700); err != nil {
 		return TrustPaths{}, err
 	}
-	if err := writeFileAtomic(out.Bundle, pemData.Bytes(), 0o644); err != nil {
+	if err := writeFileAtomic(out.Bundle, bundlePEM, 0o644); err != nil {
 		return TrustPaths{}, err
 	}
 	if err := writeFileAtomic(out.TrustStore, store, 0o644); err != nil {
 		return TrustPaths{}, err
 	}
 	return out, nil
+}
+
+// TrustFiles returns the PEM bundle and the PKCS12 trust store that hold the
+// local CA and the public roots, for the host and for workloads in the cluster.
+func TrustFiles(caPEM []byte) (bundlePEM []byte, store []byte, err error) {
+	block, _ := pem.Decode(caPEM)
+	if block == nil {
+		return nil, nil, errors.New("local CA is not PEM")
+	}
+	ca, err := x509.ParseCertificate(block.Bytes)
+	if err != nil {
+		return nil, nil, fmt.Errorf("parse local CA: %w", err)
+	}
+
+	certs := []*x509.Certificate{ca}
+	var pemData bytes.Buffer
+	pemData.Write(caPEM)
+	for root := range bundle.Roots() {
+		if root.Constraint != nil {
+			continue
+		}
+		cert, err := x509.ParseCertificate(root.Certificate)
+		if err != nil {
+			continue
+		}
+		certs = append(certs, cert)
+		if err := pem.Encode(&pemData, &pem.Block{Type: "CERTIFICATE", Bytes: root.Certificate}); err != nil {
+			return nil, nil, err
+		}
+	}
+	store, err = pkcs12.Modern.EncodeTrustStore(certs, TrustStorePassword)
+	if err != nil {
+		return nil, nil, fmt.Errorf("encode trust store: %w", err)
+	}
+	return pemData.Bytes(), store, nil
 }
 
 // writeFileAtomic replaces path with data through a temporary file in the

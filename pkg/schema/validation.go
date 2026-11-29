@@ -318,6 +318,9 @@ func (s *Stack) Validate() error {
 			if value.FromFile != "" {
 				sources++
 			}
+			if value.Value != "" {
+				sources++
+			}
 			if sources != 1 {
 				errs = append(errs, fmt.Sprintf("secrets.%s.stringData.%s must define exactly one source", name, key))
 			}

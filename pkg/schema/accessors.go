@@ -94,6 +94,21 @@ func (s *Stack) PostgresImage() string {
 	return "postgres:" + s.Services.Postgres.Version + "-alpine"
 }
 
+// RegistryEnabled tells whether the cluster gets an image registry.
+func (s *Stack) RegistryEnabled() bool {
+	return s.Cluster.Registry.Enabled != nil && *s.Cluster.Registry.Enabled
+}
+
+// RegistryPort is the host port of the registry, on 127.0.0.1.
+func (s *Stack) RegistryPort() int {
+	return defaultPort(s.Cluster.Registry.Port, 0, DefaultRegistryPort)
+}
+
+// RegistryHost is the name images carry, on the host and in the cluster.
+func (s *Stack) RegistryHost() string {
+	return fmt.Sprintf("localhost:%d", s.RegistryPort())
+}
+
 // IngressHTTPPort and IngressHTTPSPort are the host ports of the Traefik
 // entrypoints.
 func (s *Stack) IngressHTTPPort() int {
@@ -135,6 +150,11 @@ func (s *Stack) LocalTLSRequired() bool {
 
 func (s *Stack) LocalTLSDomains() []string {
 	return normalizeLocalTLSDomains(append(append([]string{}, s.LocalTLS.Domains...), s.ingressHosts()...))
+}
+
+// IngressHosts lists the host of every HTTP service behind Traefik.
+func (s *Stack) IngressHosts() []string {
+	return s.ingressHosts()
 }
 
 // ingressHosts lists the host of every HTTP service behind Traefik. The

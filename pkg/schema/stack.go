@@ -6,10 +6,12 @@ const (
 	APIVersion = "cli.pyahu.io/v1alpha1"
 	Kind       = "Stack"
 
-	DefaultRuntime             = "k3d"
-	DefaultK3SImage            = "rancher/k3s:v1.36.4-k3s1"
-	DefaultHTTPPort            = 80
-	DefaultHTTPSPort           = 443
+	DefaultRuntime   = "k3d"
+	DefaultK3SImage  = "rancher/k3s:v1.36.4-k3s1"
+	DefaultHTTPPort  = 80
+	DefaultHTTPSPort = 443
+	// DefaultRegistryPort avoids 5000, which macOS AirPlay takes.
+	DefaultRegistryPort        = 5111
 	DefaultPostgresVersion     = "18.4"
 	DefaultPostgresPort        = 5432
 	DefaultPostgresReadPort    = 5433
@@ -80,13 +82,21 @@ type ClusterConfig struct {
 	Agents     int    `json:"agents,omitempty" yaml:"agents,omitempty"`
 	// Ingress holds the host ports of the Traefik entrypoints that every HTTP
 	// service shares (default 80 and 443).
-	Ingress     IngressPorts `json:"ingress,omitempty" yaml:"ingress,omitempty"`
-	LegacyPorts PortConfig   `json:"ports,omitempty" yaml:"ports,omitempty"`
+	Ingress IngressPorts `json:"ingress,omitempty" yaml:"ingress,omitempty"`
+	// Registry is an image registry next to the cluster: images pushed to
+	// localhost:<port> on the host are pulled by the same name in the cluster.
+	Registry    RegistryConfig `json:"registry,omitempty" yaml:"registry,omitempty"`
+	LegacyPorts PortConfig     `json:"ports,omitempty" yaml:"ports,omitempty"`
 }
 
 type IngressPorts struct {
 	HTTP  int `json:"http,omitempty" yaml:"http,omitempty"`
 	HTTPS int `json:"https,omitempty" yaml:"https,omitempty"`
+}
+
+type RegistryConfig struct {
+	Enabled *bool `json:"enabled,omitempty" yaml:"enabled,omitempty"`
+	Port    int   `json:"port,omitempty" yaml:"port,omitempty"`
 }
 
 type LocalTLSConfig struct {
@@ -370,6 +380,9 @@ type SecretDefinition struct {
 type SecretValue struct {
 	FromEnv  string `json:"fromEnv,omitempty" yaml:"fromEnv,omitempty"`
 	FromFile string `json:"fromFile,omitempty" yaml:"fromFile,omitempty"`
+	// Value is a literal, for a local credential the stack file already names,
+	// such as the password a database seed gives a role.
+	Value string `json:"value,omitempty" yaml:"value,omitempty"`
 }
 
 func Bool(v bool) *bool {

@@ -215,6 +215,9 @@ cluster:
   ingress:
     http: 80
     https: 443
+  registry:
+    enabled: false
+    port: 5111
 ```
 
 Defaults:
@@ -227,6 +230,11 @@ Defaults:
 - `ingress.http`: `80` and `ingress.https`: `443`, the host ports of the Traefik
   entrypoints that every HTTP service shares. A URL of such a service names the
   port only when it is not the default, such as `https://zitadel.localhost:8443`.
+- `registry.enabled`: `false`. When true, k3d runs an image registry next to the
+  cluster on `127.0.0.1:<registry.port>` (default `5111`, since macOS AirPlay
+  takes 5000). The host pushes `localhost:<port>/<image>`; the nodes pull the
+  same name through a mirror to the registry's container. `pyahu env` prints it
+  as `PYAHU_REGISTRY`. Adding the registry or changing its port is cluster drift.
 
 The default k3s minor matches the CLI's `client-go` minor. CI exercises the
 default and the previous Kubernetes minor; explicitly configured versions
@@ -812,6 +820,10 @@ secrets:
         fromEnv: API_TOKEN
       TLS_KEY:
         fromFile: ./secrets/tls.key
+  orders-db-app:
+    stringData:
+      username:
+        value: orders_app
 ```
 
 Rules:
@@ -819,6 +831,8 @@ Rules:
 - Secrets are created in the Pyahu stack namespace.
 - `fromEnv` reads from the process environment.
 - `fromFile` reads from a local file relative to the stack file.
-- `literal` may be added later, but is intentionally excluded from the v1
-  starter examples to discourage committing secrets.
+- `value` is a literal, for a local credential the stack file already names,
+  such as the password a database seed gives a role. Never put a real secret in
+  it: the stack file is committed.
+- Each key takes exactly one of `fromEnv`, `fromFile` and `value`.
 - Missing secret inputs are validation errors before provisioning starts.

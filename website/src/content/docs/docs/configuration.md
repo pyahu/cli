@@ -130,10 +130,41 @@ services:
         password: Password1!
 ```
 
-`pyahu up` writes the app's client ID and secret, the issuer and the Node trust settings to `envFile`. Run the
-frontend with `node --env-file=.env.pyahu ...`, keep the file out of git, and sign in as `developer`. A Java
-service trusts the local CA with `-Djavax.net.ssl.trustStore=.pyahu/local/certs/truststore.p12
--Djavax.net.ssl.trustStorePassword=pyahu-local`.
+`pyahu up` writes the app's client ID and secret, the issuer and the Node trust settings to `envFile`. Keep the
+file out of git and sign in as `developer`. Next.js reads `.env.development.local` on its own; a Node app run by
+hand takes `node --env-file=.env.pyahu ...`. A Java service trusts the local CA with
+`-Djavax.net.ssl.trustStore=.pyahu/local/certs/truststore.p12 -Djavax.net.ssl.trustStorePassword=pyahu-local`.
+
+## Run your app in the cluster
+
+Your app normally runs on the host. To check its own manifests, its probes, mounted Secrets or NetworkPolicy,
+deploy it into the stack's namespace, `<name>-dev`, next to its dependencies. There they answer on their service
+names, such as `postgres:5432` and `lgtm:4318`, and three things work as they do on the host:
+
+- **Images.** A registry runs next to the cluster on `127.0.0.1:5111`. Push `localhost:5111/orders:1` from the host
+  and name the same image in the manifests; the nodes pull it from the registry. Adding it, or changing its port,
+  recreates the cluster.
+
+  ```yaml
+  cluster:
+    registry:
+      enabled: true
+      port: 5111        # the default
+  ```
+
+- **Host names.** Inside the cluster the host of every HTTP service resolves to the ingress, so a pod reaches
+  `https://zitadel.localhost` with the same certificate and the same issuer as the browser.
+- **Trust and credentials.** The ConfigMap `pyahu-local-ca` holds `ca.crt`, `ca-bundle.pem` and `truststore.p12`
+  (password `pyahu-local`), the local CA with the public roots: mount it and point the JVM or Node at it. A Secret
+  with literal values gives the app the credentials its database seed created:
+
+  ```yaml
+  secrets:
+    orders-db-app:
+      stringData:
+        username: {value: orders_app}
+        password: {value: local}
+  ```
 
 ## Apply or recreate?
 
@@ -146,7 +177,8 @@ Some settings belong to k3d itself and are fixed at cluster creation:
 - cluster name, server and agent counts;
 - k3s image and Docker network;
 - the persistent storage bind;
-- host port mappings.
+- host port mappings;
+- the image registry.
 
 If one of these settings changes, `pyahu up` reports the exact drift. Recreate
 the cluster to apply it:

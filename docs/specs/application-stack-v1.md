@@ -69,6 +69,27 @@ Checked against a running stack with ZITADEL v4.15.2:
    and prints the access token alone on stdout.
 9. **`PYAHU_NO_GLOBAL_CONFIG=1`** or `--no-global-config` loads the project file alone.
 
+## The application in the cluster (v0.18)
+
+The application runs on the host for daily work. To check its own manifests (probes, mounted Secrets,
+NetworkPolicy) it is deployed into the stack namespace next to its dependencies. Measured on k3d 5.9 with
+k3s 1.36 before the change: inside a pod `zitadel.localhost` had no answer (the JVM threw UnknownHostException,
+Node returned ENOTFOUND), there was no registry, and the CA ConfigMap held only `ca.crt`.
+
+10. **Every ingress host resolves inside the cluster.** `pyahu up` writes `pyahu.override` into k3s's
+    `kube-system/coredns-custom` ConfigMap, one `rewrite ... answer auto` per host to Traefik's Service, and rolls
+    CoreDNS when the rewrites change. Other keys of that ConfigMap are kept. Measured: a JVM pod resolves
+    `zitadel.localhost` to Traefik and reads `/.well-known/openid-configuration` over HTTPS, issuer
+    `https://zitadel.localhost`, the same as on the host.
+11. **The CA ConfigMap carries the trust files**: `ca.crt`, `ca-bundle.pem` and `truststore.p12` (binary data,
+    password `pyahu-local`), the same local CA and public roots the host gets. Workloads mount it.
+12. **An optional registry** (`cluster.registry`): k3d creates it with the cluster and a mirror from
+    `localhost:<port>` to its container, so the host pushes and the manifests pull the same image name.
+    Measured: an image pushed to `localhost:5111` started in a pod. It is part of the k3d configuration, so adding
+    it recreates the cluster.
+13. **Literal Secret values** (`value`), for credentials the stack file already holds, such as the role passwords
+    a seed takes from `seedVariables`. Deploying the application itself stays outside the CLI.
+
 ## Limits
 
 - The application itself runs on the host over plain HTTP (`http://localhost:3001` for a Next.js app); only the

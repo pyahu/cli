@@ -193,3 +193,40 @@ func TestZitadelEntitiesAreValidated(t *testing.T) {
 		t.Fatalf("default email = %q", got)
 	}
 }
+
+func TestSecretValuesTakeOneSourceIncludingALiteral(t *testing.T) {
+	stack := &Stack{
+		Metadata: Metadata{Name: "demo"},
+		Services: Services{Postgres: &PostgresService{Enabled: Bool(true)}},
+		Secrets: map[string]SecretDefinition{
+			"orders-db-app": {StringData: map[string]SecretValue{
+				"username": {Value: "orders_app"},
+				"password": {Value: "local", FromEnv: "PASSWORD"},
+			}},
+		},
+	}
+	stack.SetDefaults()
+	err := stack.Validate()
+	if err == nil || !strings.Contains(err.Error(), "secrets.orders-db-app.stringData.password must define exactly one source") {
+		t.Fatalf("Validate() = %v", err)
+	}
+	if strings.Contains(err.Error(), "stringData.username") {
+		t.Fatalf("a literal alone is one source: %v", err)
+	}
+}
+
+func TestTheRegistryPortCannotTakeAnotherServicesPort(t *testing.T) {
+	stack := &Stack{
+		Metadata: Metadata{Name: "demo"},
+		Cluster:  ClusterConfig{Registry: RegistryConfig{Enabled: Bool(true), Port: 5432}},
+		Services: Services{Postgres: &PostgresService{Enabled: Bool(true)}},
+	}
+	stack.SetDefaults()
+	err := stack.Validate()
+	if err == nil || !strings.Contains(err.Error(), "cluster.registry.port") {
+		t.Fatalf("Validate() = %v", err)
+	}
+	if stack.RegistryHost() != "localhost:5432" {
+		t.Fatalf("RegistryHost() = %s", stack.RegistryHost())
+	}
+}

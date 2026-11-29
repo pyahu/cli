@@ -34,6 +34,13 @@ func (c *Client) applyLocalTLS(ctx context.Context, stack *schema.Stack, stackDi
 	if err := c.applySecret(ctx, secret); err != nil {
 		return err
 	}
+	// Workloads in the cluster mount the same trust files the host gets: a PEM
+	// bundle for OpenSSL and Node, and a PKCS12 trust store for the JVM, both
+	// with the local CA and the public roots.
+	bundlePEM, store, err := certs.TrustFiles(bundle.CACertificatePEM)
+	if err != nil {
+		return err
+	}
 	cm := &corev1.ConfigMap{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      stack.LocalTLSCAConfigMapName(),
@@ -41,7 +48,11 @@ func (c *Client) applyLocalTLS(ctx context.Context, stack *schema.Stack, stackDi
 			Labels:    labels,
 		},
 		Data: map[string]string{
-			"ca.crt": string(bundle.CACertificatePEM),
+			"ca.crt":        string(bundle.CACertificatePEM),
+			"ca-bundle.pem": string(bundlePEM),
+		},
+		BinaryData: map[string][]byte{
+			"truststore.p12": store,
 		},
 	}
 	return c.applyConfigMap(ctx, cm)
