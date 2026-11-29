@@ -472,6 +472,29 @@ pyahu env --format json
 pyahu certs status --output json
 ```
 
+With `--output json`, stdout carries only the JSON document; errors, hints and notices go to stderr. With
+`--no-input`, a command never prompts: `pyahu down --purge-data`, `pyahu restore postgres` (which runs with
+`--clean` by default) and `pyahu upgrade` then need their own `--yes` flag or stop with exit code 2, as they
+also do with `--output json` or when stdin is not a terminal. `--yes` belongs to those three commands and is
+not a global flag. `pyahu certs trust --no-input` stops with exit code 3 instead of asking for `sudo`.
+
+## Exit codes
+
+Scripts can tell failures apart by the exit code:
+
+| Code | Meaning | Examples |
+| --- | --- | --- |
+| `0` | Success | |
+| `1` | Any other failure | An unknown command or flag, a wrong number of arguments, `pyahu check-update --exit-code` when a newer release exists |
+| `2` | Usage or stack file problem | No `pyahu.yaml` found, an invalid stack file, `--output` other than `human` or `json`, a missing `--yes`, a cancelled confirmation |
+| `3` | Missing or unhealthy local dependency | `pyahu doctor` or the `pyahu up` preflight found a problem (Docker, k3d, a busy port) |
+| `4` | Cluster failure | The k3d cluster could not be created, is not running, or its Kubernetes API did not answer |
+| `5` | Service failure | A service, a backup or a restore failed, or `pyahu connectors status` found a task that is not `RUNNING` |
+| `6` | Readiness timeout | The services did not become ready in time |
+| `130` | Interrupted | Ctrl-C or `SIGTERM`; an interrupt in the middle of a step can end with that step's code instead |
+
+For most failures with codes 2 to 6, the CLI also prints a `hint:` line on stderr with the command to run next.
+
 ---
 
 ## Out-of-date notice

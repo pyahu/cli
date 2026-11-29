@@ -1,0 +1,6 @@
+# The docs are open source (MIT). Search engines, AI tools and model training are welcome.
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+Allow: /
+
+Sitemap: https://cli.pyahu.io/sitemap-index.xml
