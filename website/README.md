@@ -34,5 +34,5 @@ configuration and publishing flow are retained. `website.yml` runs type checking
 and the complete site build for website changes on main and pull requests.
 
 Product scope: Kubernetes local development and validation. Foundation and Cloud
-are complementary platform products; AI Factory and Initializer are coming soon.
+are complementary platform products, and the Initializer generates projects that use the CLI.
 No claim that local development configuration is production-ready.
