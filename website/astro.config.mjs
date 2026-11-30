@@ -41,6 +41,13 @@ export default defineConfig({
     starlight({
       title: "Pyahu CLI",
       description: "Run local application services on k3d from one project file.",
+      // The site's card when a page is shared; Starlight already sets twitter:card to summary_large_image.
+      head: [
+        { tag: "meta", attrs: { property: "og:image", content: `${site}/og.png` } },
+        { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
+        { tag: "meta", attrs: { property: "og:image:height", content: "630" } },
+        { tag: "meta", attrs: { property: "og:image:alt", content: "Pyahu CLI: run the services your app needs, keep the setup in one file" } },
+      ],
       logo: {
         src: "./src/assets/pyahu-logo.svg",
         alt: "Pyahu",

@@ -9,6 +9,18 @@ const home = "/";
 const docs = "/docs";
 const platform = "https://pyahu.io";
 const canonical = new URL(home, "https://cli.pyahu.io");
+const image = new URL("/og.png", canonical);
+// The project for search engines: its name, code, license and publisher (schema.org).
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  name: "Pyahu CLI",
+  description,
+  url: canonical.href,
+  codeRepository: "https://github.com/pyahu/cli",
+  license: "https://opensource.org/license/mit",
+  publisher: { "@type": "Organization", name: "Pyahu", url: "https://pyahu.io" },
+};
 const nav: Array<{ href: string; label: string; external?: boolean; icon?: "github" }> = [
   { href: "#why", label: t.nav.why },
   { href: "#services", label: t.nav.services },
@@ -23,7 +35,9 @@ const nav: Array<{ href: string; label: string; external?: boolean; icon?: "gith
     <meta name="description" content={description} /><meta name="theme-color" content="#03070d" /><title>{title}</title>
     <link rel="icon" href="/favicon.ico" sizes="32x32" /><link rel="icon" href="/favicon.svg" type="image/svg+xml" /><link rel="apple-touch-icon" href="/apple-touch-icon.png" /><link rel="canonical" href={canonical} />
     <meta property="og:type" content="website" /><meta property="og:title" content={title} /><meta property="og:description" content={description} /><meta property="og:url" content={canonical} />
-    <meta property="og:image" content="/pyahu-terminal.svg" /><meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:site_name" content="Pyahu CLI" />
+    <meta property="og:image" content={image} /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta property="og:image:alt" content="Pyahu CLI: run the services your app needs, keep the setup in one file" /><meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
