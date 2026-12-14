@@ -4,7 +4,7 @@ type Point = { title: string; text: string; icon: "code" | "layers" | "route" | 
 
 export const content = {
   meta: {
-    title: "Pyahu CLI | Local services on k3d",
+    title: "Pyahu CLI | Run PostgreSQL and Kafka locally on k3d",
     description:
       "Run PostgreSQL, Valkey, Kafka, RabbitMQ, ZITADEL and Kafka Connect in a local k3d cluster from one project file.",
   },
@@ -17,12 +17,12 @@ export const content = {
   },
   hero: {
     eyebrow: "Open source · Local services on k3d",
-    title: "Run the services your app needs.",
-    accent: "Keep the setup in one file.",
+    title: "Run your dependencies locally.",
+    accent: "Share one setup file.",
     copy:
-      "Choose the services in pyahu.yaml. Pyahu CLI creates the local cluster, waits for it to become ready, and prints the endpoints your app can use.",
-    primary: "Start with PostgreSQL",
-    secondary: "See configuration",
+      "List PostgreSQL, Kafka or other services in pyahu.yaml. Pyahu CLI starts them in a local Kubernetes cluster and prints the connection details for your app.",
+    primary: "Install Pyahu CLI",
+    secondary: "Configure services",
   },
   quickstart: {
     title: "A working database in three commands",
@@ -102,8 +102,8 @@ export const content = {
   final: {
     eyebrow: "Get started",
     title: "Start with PostgreSQL. Add the rest when your app needs it.",
-    primary: "Installation guide",
-    secondary: "Open the docs",
+    primary: "Start PostgreSQL",
+    secondary: "Run a Spring Boot service",
   },
   footer: {
     tagline: "Local application services on k3d.",

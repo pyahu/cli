@@ -3,7 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Icon from "./Icon.astro";
 import { content as t } from "../i18n/landing";
 
-const docs = "/docs";
+const docs = "/docs/";
 ---
 
 <BaseLayout title={t.meta.title} description={t.meta.description} current="home">
@@ -15,7 +15,7 @@ const docs = "/docs";
         <p class="hero-copy">{t.hero.copy}</p>
         <div class="hero-actions">
           <a class="button primary" href="#install">{t.hero.primary}<Icon name="arrow" size={18} /></a>
-          <a class="button quiet" href={`${docs}/configuration`}>{t.hero.secondary}</a>
+          <a class="button quiet" href={`${docs}configuration/`}>{t.hero.secondary}</a>
         </div>
       </div>
 
@@ -70,7 +70,7 @@ const docs = "/docs";
       <p class="eyebrow">{t.control.eyebrow}</p>
       <h2 id="control-title">{t.control.title}</h2>
       <p>{t.control.copy}</p>
-      <a class="text-link" href={`${docs}/commands`}>{t.control.link}<Icon name="arrow" size={16} /></a>
+      <a class="text-link" href={`${docs}commands/`}>{t.control.link}<Icon name="arrow" size={16} /></a>
     </div>
     <pre class="code-panel"><code><span class="t-prompt">$</span> pyahu services
 
@@ -102,7 +102,7 @@ redis-0        <span class="t-ok">1/1 Running</span></code></pre>
       <p class="eyebrow">{t.connect.eyebrow}</p>
       <h2 id="connect-title">{t.connect.title}</h2>
       <p>{t.connect.copy}</p>
-      <a class="text-link" href={`${docs}/kafka-connect-debezium`}>{t.connect.link}<Icon name="arrow" size={16} /></a>
+      <a class="text-link" href={`${docs}kafka-connect-debezium/`}>{t.connect.link}<Icon name="arrow" size={16} /></a>
     </div>
     <pre class="code-panel"><code><span class="t-key">services:</span>
   <span class="t-key">kafkaConnect:</span>
@@ -140,13 +140,13 @@ redis-0        <span class="t-ok">1/1 Running</span></code></pre>
       <pre class="install-panel" role="tabpanel" id="install-panel-go" aria-labelledby="install-tab-go" tabindex="0" data-panel="go" hidden><code><span class="t-comment">{t.install.comments.go}</span>
 <span class="t-prompt">$</span> go install github.com/pyahu/cli/cmd/pyahu@latest</code></pre>
     </div>
-    <div class="install-links"><a class="text-link" href={`${docs}/installation`}>{t.install.details}<Icon name="arrow" size={16} /></a><a class="text-link" href="https://github.com/pyahu/cli/releases">{t.install.release}<Icon name="github" size={16} /></a></div>
+    <div class="install-links"><a class="text-link" href="https://toolchain.pyahu.io/docs/profiles/#cloud">Install with the Toolchain cloud profile <Icon name="arrow" size={16} /></a><a class="text-link" href={`${docs}installation/`}>{t.install.details}<Icon name="arrow" size={16} /></a><a class="text-link" href="https://github.com/pyahu/cli/releases">{t.install.release}<Icon name="github" size={16} /></a></div>
   </section>
 
   <section class="final-cta" aria-labelledby="final-title">
     <p class="eyebrow">{t.final.eyebrow}</p>
     <h2 id="final-title">{t.final.title}</h2>
-    <div class="hero-actions center"><a class="button primary" href={`${docs}/installation`}>{t.final.primary}</a><a class="button quiet" href={docs}>{t.final.secondary}</a></div>
+    <div class="hero-actions center"><a class="button primary" href={docs}>{t.final.primary}</a><a class="button quiet" href="https://initializer.pyahu.io/guides/local-development/#local-stack">{t.final.secondary}</a></div>
   </section>
 
   <script>
