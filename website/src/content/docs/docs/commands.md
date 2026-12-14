@@ -608,14 +608,14 @@ pyahu services
 eval "$(pyahu env)"
 ```
 
-## Pyahu Cloud
+## Remote kubectl access
 
 | Command | Behavior |
 | --- | --- |
 | `pyahu login` | Browser device authorization; saves the local session. |
 | `pyahu logout` | Deletes the saved session. |
 | `pyahu kube list` | Lists environments with enabled kubectl access. |
-| `pyahu kube config --env <name>` | Backs up kubeconfig, adds the Cloud context and selects it. |
+| `pyahu kube config --env <name>` | Backs up kubeconfig, adds the remote context and selects it. |
 | `pyahu kube doctor` | Reports session and environment access configuration. |
 
-See [Pyahu Cloud access](/docs/cloud-access/) for the complete workflow.
+See [Remote kubectl access](/docs/cloud-access/) for the complete workflow.

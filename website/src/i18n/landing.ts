@@ -16,7 +16,7 @@ export const content = {
     menu: "Menu",
   },
   hero: {
-    eyebrow: "Local services on k3d",
+    eyebrow: "Open source · Local services on k3d",
     title: "Run the services your app needs.",
     accent: "Keep the setup in one file.",
     copy:

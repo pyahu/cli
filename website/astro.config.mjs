@@ -23,7 +23,7 @@ const sections = [
       { label: "Kafka Connect & Debezium", slug: "docs/kafka-connect-debezium", about: "source and sink connectors in the local Kafka Connect" },
       { label: "Local certificates", slug: "docs/certificates", about: "the local CA and TLS for `localhost` and `*.localhost`" },
       { label: "Backup & restore", slug: "docs/backup-restore", about: "dump the local PostgreSQL and restore a local or S3 file" },
-      { label: "Pyahu Cloud access", slug: "docs/cloud-access", about: "sign in and get namespace-scoped kubectl access to a Cloud environment" }
+      { label: "Remote kubectl access", slug: "docs/cloud-access", about: "sign in and get namespace-scoped kubectl access to an environment your organization has enabled" }
     ]
   }
 ];
