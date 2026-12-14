@@ -43,6 +43,7 @@ export default defineConfig({
       description: "Run local application services on k3d from one project file.",
       // The site's card when a page is shared; Starlight already sets twitter:card to summary_large_image.
       head: [
+        { tag: "script", attrs: { src: "https://initializer.pyahu.io/signals-v1.js", integrity: "sha384-HMDH6Tokm836tiwsXGNZMFwBtzL/sG3DBDGUWy9Wn73QA6LpQY4644Ue7CMMgPKq", crossorigin: "anonymous", referrerpolicy: "no-referrer", defer: true } },
         { tag: "meta", attrs: { property: "og:image", content: `${site}/og.png` } },
         { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
         { tag: "meta", attrs: { property: "og:image:height", content: "630" } },

@@ -176,7 +176,11 @@ redis-0        <span class="t-ok">1/1 Running</span></code></pre>
       const command = widget.querySelector<HTMLElement>("[data-copy-command]");
       button?.addEventListener("click", async () => {
         if (!status || !command) return;
-        try { await navigator.clipboard.writeText(command.textContent?.trim() ?? ""); status.textContent = status.dataset.success ?? ""; }
+        try {
+          await navigator.clipboard.writeText(command.textContent?.trim() ?? "");
+          status.textContent = status.dataset.success ?? "";
+          document.dispatchEvent(new Event("pyahu-install-copied"));
+        }
         catch { status.textContent = status.dataset.error ?? ""; }
       });
     });
