@@ -49,6 +49,7 @@ export default defineConfig({
         { tag: "meta", attrs: { property: "og:image:height", content: "630" } },
         { tag: "meta", attrs: { property: "og:image:alt", content: "Pyahu CLI: run the services your app needs, keep the setup in one file" } },
       ],
+      favicon: "/favicon.svg",
       logo: {
         src: "./src/assets/pyahu-logo.svg",
         alt: "Pyahu",

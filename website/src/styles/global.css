@@ -28,7 +28,7 @@ header { border-bottom: 1px solid var(--line); }
 .bar, .brand, nav, .actions, .links, .button { display: flex; align-items: center; gap: 1rem; }
 .bar { justify-content: space-between; min-height: 76px; }
 .brand { gap: .75rem; font-size: 1.15rem; font-weight: 600; letter-spacing: -.04em; }
-.brand img { display: block; width: 76px; height: auto; }
+.brand img { display: block; width: 96px; height: auto; }
 .brand span { color: #7690af; font-weight: 400; }
 nav, .links { flex-wrap: wrap; gap: .75rem 1.5rem; font-size: .95rem; }
 header a { color: var(--ink); }
@@ -65,7 +65,7 @@ footer p { margin-top: 1.75rem; color: var(--muted); font-size: .85rem; }
 @media (max-width: 600px) {
   .bar { min-height: 64px; }
   .brand { gap: .45rem; font-size: 1rem; }
-  .brand img { width: 64px; }
+  .brand img { width: 84px; }
   .bar nav a:not(:last-child) { display: none; }
   .lead { font-size: 1.05rem; }
   .actions { margin-top: 1.5rem; gap: .65rem; }
