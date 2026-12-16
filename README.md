@@ -71,7 +71,7 @@ postgres  ready   18.4     localhost:5432
 If all you need is a disposable database and Kubernetes behavior does not
 matter, a single container may be simpler. Pyahu is most useful when a project
 has several dependencies or benefits from a local Kubernetes environment. The
-[local development guide](https://initializer.pyahu.io/guides/local-development/)
+[local development guide](https://guides.pyahu.io/guides/local-development/)
 explains when to use each, for a Spring Boot service.
 
 ## Choose a starting point

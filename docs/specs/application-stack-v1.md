@@ -4,7 +4,7 @@ Status: implemented in v0.13 to v0.16, 2026-11-28.
 
 ## Why
 
-The Pyahu Initializer (initializer.pyahu.io) generates a `pyahu.yaml` with every project it produces, one service
+Pyahu Start (start.pyahu.io) generates a `pyahu.yaml` with every project it produces, one service
 or a monorepo of services, and makes `pyahu up` the default way to start the project's local dependencies. A
 generated project needs more than the services running: a database per service with the two roles production uses,
 an identity provider with the project's OIDC client and a test user already there, a telemetry backend, and the

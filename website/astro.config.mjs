@@ -43,7 +43,7 @@ export default defineConfig({
       description: "Run local application services on k3d from one project file.",
       // The site's card when a page is shared; Starlight already sets twitter:card to summary_large_image.
       head: [
-        { tag: "script", attrs: { src: "https://initializer.pyahu.io/signals-v1.js", integrity: "sha384-HMDH6Tokm836tiwsXGNZMFwBtzL/sG3DBDGUWy9Wn73QA6LpQY4644Ue7CMMgPKq", crossorigin: "anonymous", referrerpolicy: "no-referrer", defer: true } },
+        { tag: "script", attrs: { src: "https://guides.pyahu.io/signals-v2.js", integrity: "sha384-sxXH1jQcrAB3YmX0tk6DkEnCeDCfbFHY3R2JVPjX7V1ix1GCSjcngoJ6cXbGR5aQ", crossorigin: "anonymous", referrerpolicy: "no-referrer", defer: true } },
         { tag: "meta", attrs: { property: "og:image", content: `${site}/og.png` } },
         { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
         { tag: "meta", attrs: { property: "og:image:height", content: "630" } },
@@ -79,9 +79,9 @@ export default defineConfig({
             "The rest of Pyahu Community:",
             "",
             "- [Pyahu Community](https://pyahu.io/llms.txt): every project, which one fits which task and how they connect.",
-            "- [Pyahu Initializer](https://initializer.pyahu.io/llms.txt): production guides for Spring Boot services and a generator for tested starter projects.",
-            "- [Pyahu Toolchain](https://toolchain.pyahu.io/llms.txt): the development tools, by profile, managed with mise.",
-            "- [Open Cluster Foundation](https://ocf.pyahu.io/llms.txt): the Kubernetes foundation for production."
+            "- [Pyahu Guides](https://guides.pyahu.io/llms.txt): Spring Boot, Next.js, security and Kubernetes practices with examples from Pyahu Start.",
+            "- [Pyahu Tools](https://tools.pyahu.io/llms.txt): the development tools, by profile, managed with mise.",
+            "- [Pyahu K8s](https://k8s.pyahu.io/llms.txt): review shared services for an existing or new Kubernetes cluster."
           ].join("\n"),
           promote: ["docs", "docs/commands"],
           // The "Section titled" anchor next to each heading is noise in plain text.
