@@ -121,6 +121,9 @@ services:
   zitadel:
     projects:
       - id: shop                     # tokens carry it in aud
+        roles: [orders.viewer, orders.operator]
+        initialGrants:
+          developer: [orders.operator]
         apps:
           - name: shop-web
             redirectURIs: [http://localhost:3001/api/auth/oauth2/callback/oidc]
@@ -134,6 +137,15 @@ services:
 file out of git and sign in as `developer`. Next.js reads `.env.development.local` on its own; a Node app run by
 hand takes `node --env-file=.env.pyahu ...`. A Java service trusts the local CA with
 `-Djavax.net.ssl.trustStore=.pyahu/local/certs/truststore.p12 -Djavax.net.ssl.trustStorePassword=pyahu-local`.
+
+With `roles`, the CLI creates missing project roles and enables role assertions on the project and its
+JWT clients. `initialGrants` seeds one assignment per declared user and project on the first successful
+setup. Manage subsequent changes in ZITADEL. Running `pyahu up` again against the same cluster leaves
+edits and revocations in place. A fresh stack starts with the declared assignments.
+
+Read `urn:zitadel:iam:org:project:shop:roles` for this project and match the organization ID from
+`OIDC_ORGANIZATION_ID` in the app's env file. [ZITADEL role claims](https://zitadel.com/docs/guides/integrate/retrieve-user-roles)
+describe the token format.
 
 ## Run your app in the cluster
 

@@ -41,6 +41,9 @@ func writeAppEnv(stackDir string, envFile string, creds kube.ZitadelAppCredentia
 		{"OIDC_CLIENT_ID", creds.ClientID},
 		{"OIDC_CLIENT_SECRET", creds.ClientSecret},
 	}
+	if creds.OrganizationID != "" {
+		values = append(values, [2]string{"OIDC_ORGANIZATION_ID", creds.OrganizationID})
+	}
 	if trust != nil {
 		values = append(values, [2]string{"NODE_OPTIONS", "--use-openssl-ca"}, [2]string{"SSL_CERT_FILE", trust.Bundle})
 	}

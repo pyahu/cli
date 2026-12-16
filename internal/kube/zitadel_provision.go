@@ -29,9 +29,10 @@ const zitadelAppsSecretName = "pyahu-zitadel-apps"
 
 // ZitadelAppCredentials are what an application needs to sign users in.
 type ZitadelAppCredentials struct {
-	Issuer       string
-	ClientID     string
-	ClientSecret string
+	OrganizationID string
+	Issuer         string
+	ClientID       string
+	ClientSecret   string
 }
 
 // ProvisionZitadel creates or updates the projects, apps and users of the
@@ -73,9 +74,18 @@ func (c *Client) ProvisionZitadel(ctx context.Context, stack *schema.Stack) (map
 		return nil, err
 	}
 
+	persist := func() error {
+		return c.applySecret(ctx, &corev1.Secret{
+			ObjectMeta: metav1.ObjectMeta{Name: zitadelAppsSecretName, Namespace: namespace, Labels: baseLabels(stack, "zitadel")},
+			Data:       saved,
+		})
+	}
 	credentials := map[string]ZitadelAppCredentials{}
 	for _, project := range z.Projects {
-		if err := api.ensureProject(ctx, org.Org.ID, project.ID); err != nil {
+		if err := api.ensureProject(ctx, org.Org.ID, project.ID, len(project.Roles) > 0); err != nil {
+			return nil, err
+		}
+		if err := api.ensureProjectRoles(ctx, project); err != nil {
 			return nil, err
 		}
 		apps, err := api.listApps(ctx, project.ID)
@@ -83,7 +93,7 @@ func (c *Client) ProvisionZitadel(ctx context.Context, stack *schema.Stack) (map
 			return nil, err
 		}
 		for _, app := range project.Apps {
-			clientID, secret, err := api.ensureApp(ctx, project.ID, app, apps[app.Name], string(saved[app.Name+".clientSecret"]))
+			clientID, secret, err := api.ensureApp(ctx, project.ID, len(project.Roles) > 0, app, apps[app.Name], string(saved[app.Name+".clientSecret"]))
 			if err != nil {
 				return nil, err
 			}
@@ -91,17 +101,19 @@ func (c *Client) ProvisionZitadel(ctx context.Context, stack *schema.Stack) (map
 			saved[app.Name+".clientSecret"] = []byte(secret)
 			// Persist after every app: a secret ZITADEL showed once must not be
 			// lost because a later call failed.
-			if err := c.applySecret(ctx, &corev1.Secret{
-				ObjectMeta: metav1.ObjectMeta{Name: zitadelAppsSecretName, Namespace: namespace, Labels: baseLabels(stack, "zitadel")},
-				Data:       saved,
-			}); err != nil {
+			if err := persist(); err != nil {
 				return nil, err
 			}
-			credentials[app.Name] = ZitadelAppCredentials{Issuer: z.ExternalURL, ClientID: clientID, ClientSecret: secret}
+			credentials[app.Name] = ZitadelAppCredentials{OrganizationID: org.Org.ID, Issuer: z.ExternalURL, ClientID: clientID, ClientSecret: secret}
 		}
 	}
 	for _, user := range z.Users {
 		if err := api.ensureUser(ctx, org.Org.ID, user); err != nil {
+			return nil, err
+		}
+	}
+	for _, project := range z.Projects {
+		if err := api.seedGrants(ctx, org.Org.ID, project, saved, persist); err != nil {
 			return nil, err
 		}
 	}
@@ -197,24 +209,29 @@ func notFound(err error) bool {
 	return errors.As(err, &zerr) && zerr.status == http.StatusNotFound
 }
 
-func (a *zitadelAPI) ensureProject(ctx context.Context, orgID string, id string) error {
+func (a *zitadelAPI) ensureProject(ctx context.Context, orgID string, id string, assertRoles bool) error {
 	var list struct {
 		Projects []struct {
-			ProjectID string `json:"projectId"`
+			ProjectID   string `json:"projectId"`
+			AssertRoles bool   `json:"projectRoleAssertion"`
 		} `json:"projects"`
 	}
-	if err := a.call(ctx, http.MethodPost, "/zitadel.project.v2.ProjectService/ListProjects", map[string]any{
+	if err := a.call(ctx, http.MethodPost, projectService+"ListProjects", map[string]any{
 		"filters": []any{map[string]any{"inProjectIdsFilter": map[string]any{"ids": []string{id}}}},
 	}, &list); err != nil {
 		return err
 	}
 	if len(list.Projects) > 0 {
+		if assertRoles && !list.Projects[0].AssertRoles {
+			return a.call(ctx, http.MethodPost, projectService+"UpdateProject", map[string]any{"projectId": id, "projectRoleAssertion": true}, nil)
+		}
 		return nil
 	}
-	return a.call(ctx, http.MethodPost, "/zitadel.project.v2.ProjectService/CreateProject", map[string]any{
-		"organizationId": orgID,
-		"projectId":      id,
-		"name":           id,
+	return a.call(ctx, http.MethodPost, projectService+"CreateProject", map[string]any{
+		"organizationId":       orgID,
+		"projectId":            id,
+		"projectRoleAssertion": assertRoles,
+		"name":                 id,
 	}, nil)
 }
 
@@ -263,7 +280,11 @@ func oidcSettings(app schema.ZitadelApp) map[string]any {
 // ensureApp creates the app or brings its OIDC settings back to the file. It
 // returns the client ID and a secret that works: the saved one, a new one
 // when the app is new, or a regenerated one when the saved one is lost.
-func (a *zitadelAPI) ensureApp(ctx context.Context, projectID string, app schema.ZitadelApp, existing zitadelApp, savedSecret string) (string, string, error) {
+func (a *zitadelAPI) ensureApp(ctx context.Context, projectID string, assertRoles bool, app schema.ZitadelApp, existing zitadelApp, savedSecret string) (string, string, error) {
+	settings := oidcSettings(app)
+	if assertRoles {
+		settings["accessTokenRoleAssertion"] = true
+	}
 	if existing.ApplicationID == "" {
 		var created struct {
 			OIDC struct {
@@ -274,7 +295,7 @@ func (a *zitadelAPI) ensureApp(ctx context.Context, projectID string, app schema
 		if err := a.call(ctx, http.MethodPost, "/zitadel.application.v2.ApplicationService/CreateApplication", map[string]any{
 			"projectId":         projectID,
 			"name":              app.Name,
-			"oidcConfiguration": oidcSettings(app),
+			"oidcConfiguration": settings,
 		}, &created); err != nil {
 			return "", "", err
 		}
@@ -283,7 +304,7 @@ func (a *zitadelAPI) ensureApp(ctx context.Context, projectID string, app schema
 	if err := a.call(ctx, http.MethodPost, "/zitadel.application.v2.ApplicationService/UpdateApplication", map[string]any{
 		"applicationId":     existing.ApplicationID,
 		"projectId":         projectID,
-		"oidcConfiguration": oidcSettings(app),
+		"oidcConfiguration": settings,
 	}, nil); err != nil && !noChanges(err) {
 		return "", "", err
 	}

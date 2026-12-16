@@ -346,6 +346,32 @@ func validateZitadelEntities(z *ZitadelService) []string {
 			errs = append(errs, field+".id repeats "+project.ID)
 		}
 		projects[project.ID] = true
+		roles := map[string]bool{}
+		for _, key := range project.Roles {
+			if !usernameRE.MatchString(key) || roles[key] {
+				errs = append(errs, field+".roles requires unique role keys with lowercase letters, digits, dots, underscores or hyphens")
+			}
+			roles[key] = true
+		}
+		for name, keys := range project.InitialGrants {
+			declared := false
+			for _, user := range z.Users {
+				if user.Username == name {
+					declared = true
+					break
+				}
+			}
+			if !declared || len(keys) == 0 {
+				errs = append(errs, field+".initialGrants requires a declared user and at least one role for "+name)
+			}
+			seen := map[string]bool{}
+			for _, key := range keys {
+				if !roles[key] || seen[key] {
+					errs = append(errs, field+".initialGrants requires unique declared roles for "+name)
+				}
+				seen[key] = true
+			}
+		}
 		for j, app := range project.Apps {
 			appField := fmt.Sprintf("%s.apps[%d]", field, j)
 			if !zitadelIDRE.MatchString(app.Name) {
