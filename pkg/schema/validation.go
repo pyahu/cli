@@ -353,15 +353,19 @@ func validateZitadelEntities(z *ZitadelService) []string {
 			}
 			roles[key] = true
 		}
-		for name, keys := range project.InitialGrants {
-			declared := false
-			for _, user := range z.Users {
-				if user.Username == name {
-					declared = true
-					break
-				}
+		declared := map[string]bool{}
+		for _, user := range z.Users {
+			declared[user.Username] = true
+		}
+		owners := map[string]bool{}
+		for _, name := range project.InitialProjectOwners {
+			if !declared[name] || owners[name] {
+				errs = append(errs, field+".initialProjectOwners requires unique declared users")
 			}
-			if !declared || len(keys) == 0 {
+			owners[name] = true
+		}
+		for name, keys := range project.InitialGrants {
+			if !declared[name] || len(keys) == 0 {
 				errs = append(errs, field+".initialGrants requires a declared user and at least one role for "+name)
 			}
 			seen := map[string]bool{}

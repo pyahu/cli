@@ -46,6 +46,22 @@ func (a *zitadelAPI) ensureProjectRoles(ctx context.Context, project schema.Zita
 // Remember only that bootstrap was attempted successfully. Never store or
 // reconcile a user's permissions; a console revocation must survive "up".
 func (a *zitadelAPI) seedGrants(ctx context.Context, org string, project schema.ZitadelProject, saved map[string][]byte, persist func() error) error {
+	for _, user := range project.InitialProjectOwners {
+		marker := "owner." + org + "." + project.ID + "." + user
+		if len(saved[marker]) != 0 {
+			continue
+		}
+		err := a.call(ctx, http.MethodPost, "/zitadel.internal_permission.v2.InternalPermissionService/CreateAdministrator", map[string]any{
+			"userId": user, "resource": map[string]string{"projectId": project.ID}, "roles": []string{"PROJECT_OWNER"},
+		}, nil)
+		if err != nil && !alreadyExists(err) {
+			return err
+		}
+		saved[marker] = []byte("seeded")
+		if err := persist(); err != nil {
+			return err
+		}
+	}
 	for user, roles := range project.InitialGrants {
 		marker := "grant." + org + "." + project.ID + "." + user
 		if len(saved[marker]) != 0 {

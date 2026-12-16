@@ -198,7 +198,9 @@ type ZitadelService struct {
 // project ID in the aud claim of the JWT access tokens it issues to the
 // project's apps, so a service can check a fixed audience.
 type ZitadelProject struct {
-	Roles []string `json:"roles,omitempty" yaml:"roles,omitempty"`
+	// InitialProjectOwners seeds local project administrators once. Never used for application roles.
+	InitialProjectOwners []string `json:"initialProjectOwners,omitempty" yaml:"initialProjectOwners,omitempty"`
+	Roles                []string `json:"roles,omitempty" yaml:"roles,omitempty"`
 	// InitialGrants maps a local username to project roles. Later edits belong to ZITADEL.
 	InitialGrants map[string][]string `json:"initialGrants,omitempty" yaml:"initialGrants,omitempty"`
 	ID            string              `json:"id" yaml:"id"`

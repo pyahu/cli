@@ -138,6 +138,11 @@ file out of git and sign in as `developer`. Next.js reads `.env.development.loca
 hand takes `node --env-file=.env.pyahu ...`. A Java service trusts the local CA with
 `-Djavax.net.ssl.trustStore=.pyahu/local/certs/truststore.p12 -Djavax.net.ssl.trustStorePassword=pyahu-local`.
 
+For a local portal that manages access, add `initialProjectOwners: [developer]` to the project.
+This optional setting grants ZITADEL's PROJECT_OWNER to an existing local test user once. The owner
+can administer the entire project. Use a dedicated test stack and leave this out for regular app users.
+Removing a membership in ZITADEL survives later runs against the same stack.
+
 With `roles`, the CLI creates missing project roles and enables role assertions on the project and its
 JWT clients. `initialGrants` seeds one assignment per declared user and project on the first successful
 setup. Manage subsequent changes in ZITADEL. Running `pyahu up` again against the same cluster leaves

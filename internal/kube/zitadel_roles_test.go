@@ -83,3 +83,32 @@ func TestSeedGrantsHandlesExistingAssignmentsAndRetriesErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestProjectOwnerIsScopedAndSeededOnce(t *testing.T) {
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		var body struct {
+			UserID   string
+			Resource map[string]string
+			Roles    []string
+		}
+		if r.URL.Path != "/zitadel.internal_permission.v2.InternalPermissionService/CreateAdministrator" || json.NewDecoder(r.Body).Decode(&body) != nil ||
+			body.UserID != "owner" || len(body.Resource) != 1 || body.Resource["projectId"] != "shop" || len(body.Roles) != 1 || body.Roles[0] != "PROJECT_OWNER" {
+			t.Error("unexpected administrator request")
+		}
+		_, _ = fmt.Fprint(w, "{}")
+	}))
+	defer server.Close()
+	api := zitadelAPI{base: server.URL, client: server.Client()}
+	project := schema.ZitadelProject{ID: "shop", InitialProjectOwners: []string{"owner"}}
+	saved := map[string][]byte{}
+	for range 2 {
+		if err := api.seedGrants(t.Context(), "org", project, saved, func() error { return nil }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if calls != 1 || len(saved) != 1 {
+		t.Error("up must preserve a later removal in ZITADEL")
+	}
+}

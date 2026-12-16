@@ -16,6 +16,8 @@ func TestZitadelRoles(t *testing.T) {
 	for name, mutate := range map[string]func(*ZitadelProject){
 		"duplicate":       func(p *ZitadelProject) { p.Roles = append(p.Roles, p.Roles...) },
 		"invalid key":     func(p *ZitadelProject) { p.Roles = append(p.Roles, "bad role") },
+		"unknown owner":   func(p *ZitadelProject) { p.InitialProjectOwners = []string{"guest"} },
+		"repeated owner":  func(p *ZitadelProject) { p.InitialProjectOwners = []string{"dev", "dev"} },
 		"unknown user":    func(p *ZitadelProject) { p.InitialGrants["guest"] = p.Roles },
 		"unknown role":    func(p *ZitadelProject) { p.InitialGrants["dev"] = []string{"billing.operator"} },
 		"empty grant":     func(p *ZitadelProject) { p.InitialGrants["dev"] = nil },
